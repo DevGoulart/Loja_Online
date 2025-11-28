@@ -8,6 +8,9 @@ const Checkout = () => {
   const navigate = useNavigate();
   const { cart, getCartTotal, clearCart } = useCart();
   const [loading, setLoading] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -18,11 +21,53 @@ const Checkout = () => {
     zipCode: '',
     paymentMethod: 'credit-card'
   });
+  const AVAILABLE_COUPONS = {
+    'VASS10': { discount: 10, type: 'percentage', description: '10% de desconto' },
+    'VASS20': { discount: 20, type: 'percentage', description: '20% de desconto' },
+    'PRIMEIRA50': { discount: 50, type: 'fixed', description: 'R$ 50 de desconto' },
+    'BEMVINDO': { discount: 15, type: 'percentage', description: '15% de desconto' }
+  };
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
     });
+  };
+
+  const handleApplyCoupon = () => {
+    setCouponError('');
+    const coupon = AVAILABLE_COUPONS[couponCode.toUpperCase()];
+    
+    if (!coupon) {
+      setCouponError('Cupom inválido');
+      setAppliedCoupon(null);
+      return;
+    }
+    
+    setAppliedCoupon({ code: couponCode.toUpperCase(), ...coupon });
+    setCouponError('');
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponCode('');
+    setCouponError('');
+  };
+
+  const calculateDiscount = () => {
+    if (!appliedCoupon) return 0;
+    
+    const subtotal = getCartTotal();
+    if (appliedCoupon.type === 'percentage') {
+      return subtotal * (appliedCoupon.discount / 100);
+    } else {
+      return Math.min(appliedCoupon.discount, subtotal);
+    }
+  };
+
+  const getFinalTotal = () => {
+    return getCartTotal() - calculateDiscount();
   };
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -36,7 +81,10 @@ const Checkout = () => {
           price: item.price,
           quantity: item.quantity
         })),
-        total: getCartTotal(),
+        subtotal: getCartTotal(),
+        discount: calculateDiscount(),
+        coupon: appliedCoupon?.code || null,
+        total: getFinalTotal(),
         paymentMethod: formData.paymentMethod
       };
       await api.createOrder(order);
@@ -160,7 +208,19 @@ const Checkout = () => {
                     checked={formData.paymentMethod === 'credit-card'}
                     onChange={handleChange}
                   />
-                  <span>Cartão de Crédito</span>
+                  <div className="payment-content">
+                    <div className="payment-icon">
+                      <svg width="32" height="24" viewBox="0 0 32 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="1" y="1" width="30" height="22" rx="3" stroke="currentColor" strokeWidth="2" fill="none"/>
+                        <rect x="1" y="6" width="30" height="4" fill="currentColor"/>
+                        <rect x="4" y="14" width="8" height="4" rx="1" fill="currentColor"/>
+                      </svg>
+                    </div>
+                    <div className="payment-info">
+                      <span className="payment-name">Cartão de Crédito</span>
+                      <span className="payment-desc">Parcelamento em até 12x</span>
+                    </div>
+                  </div>
                 </label>
                 <label className="payment-option">
                   <input
@@ -170,7 +230,19 @@ const Checkout = () => {
                     checked={formData.paymentMethod === 'debit-card'}
                     onChange={handleChange}
                   />
-                  <span>Cartão de Débito</span>
+                  <div className="payment-content">
+                    <div className="payment-icon">
+                      <svg width="32" height="24" viewBox="0 0 32 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="1" y="1" width="30" height="22" rx="3" stroke="currentColor" strokeWidth="2" fill="none"/>
+                        <rect x="1" y="6" width="30" height="4" fill="currentColor"/>
+                        <circle cx="8" cy="16" r="2" fill="currentColor"/>
+                      </svg>
+                    </div>
+                    <div className="payment-info">
+                      <span className="payment-name">Cartão de Débito</span>
+                      <span className="payment-desc">Débito em conta</span>
+                    </div>
+                  </div>
                 </label>
                 <label className="payment-option">
                   <input
@@ -180,7 +252,17 @@ const Checkout = () => {
                     checked={formData.paymentMethod === 'pix'}
                     onChange={handleChange}
                   />
-                  <span>PIX</span>
+                  <div className="payment-content">
+                    <div className="payment-icon pix-icon">
+                      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16 2L22 8L26 4L30 8L24 14L30 20L26 24L22 20L16 26L10 20L6 24L2 20L8 14L2 8L6 4L10 8L16 2Z" fill="#32BCAD" stroke="#32BCAD" strokeWidth="1.5" strokeLinejoin="round"/>
+                      </svg>
+                    </div>
+                    <div className="payment-info">
+                      <span className="payment-name">PIX</span>
+                      <span className="payment-desc">Aprovação instantânea</span>
+                    </div>
+                  </div>
                 </label>
                 <label className="payment-option">
                   <input
@@ -190,7 +272,25 @@ const Checkout = () => {
                     checked={formData.paymentMethod === 'boleto'}
                     onChange={handleChange}
                   />
-                  <span>Boleto</span>
+                  <div className="payment-content">
+                    <div className="payment-icon">
+                      <svg width="28" height="32" viewBox="0 0 28 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="1" y="1" width="26" height="30" rx="2" stroke="currentColor" strokeWidth="2" fill="none"/>
+                        <rect x="4" y="6" width="2" height="8" fill="currentColor"/>
+                        <rect x="8" y="6" width="3" height="8" fill="currentColor"/>
+                        <rect x="13" y="6" width="2" height="8" fill="currentColor"/>
+                        <rect x="17" y="6" width="1" height="8" fill="currentColor"/>
+                        <rect x="20" y="6" width="4" height="8" fill="currentColor"/>
+                        <line x1="4" y1="18" x2="24" y2="18" stroke="currentColor" strokeWidth="1.5"/>
+                        <line x1="4" y1="22" x2="24" y2="22" stroke="currentColor" strokeWidth="1.5"/>
+                        <line x1="4" y1="26" x2="16" y2="26" stroke="currentColor" strokeWidth="1.5"/>
+                      </svg>
+                    </div>
+                    <div className="payment-info">
+                      <span className="payment-name">Boleto</span>
+                      <span className="payment-desc">Vencimento em 3 dias</span>
+                    </div>
+                  </div>
                 </label>
               </div>
             </section>
@@ -215,10 +315,56 @@ const Checkout = () => {
               ))}
             </div>
             <div className="summary-divider"></div>
+            
+            <div className="coupon-section">
+              <h3>Cupom de Desconto</h3>
+              {!appliedCoupon ? (
+                <div className="coupon-input-group">
+                  <input
+                    type="text"
+                    placeholder="Digite seu cupom"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    className="coupon-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyCoupon}
+                    className="apply-coupon-btn"
+                    disabled={!couponCode}
+                  >
+                    Aplicar
+                  </button>
+                </div>
+              ) : (
+                <div className="applied-coupon">
+                  <div className="coupon-info">
+                    <span className="coupon-code">🎟️ {appliedCoupon.code}</span>
+                    <span className="coupon-desc">{appliedCoupon.description}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRemoveCoupon}
+                    className="remove-coupon-btn"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+              {couponError && <span className="coupon-error">{couponError}</span>}
+            </div>
+            
+            <div className="summary-divider"></div>
             <div className="summary-row">
               <span>Subtotal:</span>
               <span>R$ {getCartTotal().toFixed(2).replace('.', ',')}</span>
             </div>
+            {appliedCoupon && (
+              <div className="summary-row discount">
+                <span>Desconto ({appliedCoupon.code}):</span>
+                <span className="discount-value">-R$ {calculateDiscount().toFixed(2).replace('.', ',')}</span>
+              </div>
+            )}
             <div className="summary-row">
               <span>Frete:</span>
               <span className="free">Grátis</span>
@@ -226,7 +372,7 @@ const Checkout = () => {
             <div className="summary-divider"></div>
             <div className="summary-row total">
               <span>Total:</span>
-              <span>R$ {getCartTotal().toFixed(2).replace('.', ',')}</span>
+              <span>R$ {getFinalTotal().toFixed(2).replace('.', ',')}</span>
             </div>
           </div>
         </div>
