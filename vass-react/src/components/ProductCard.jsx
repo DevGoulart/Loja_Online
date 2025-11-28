@@ -15,16 +15,16 @@ const ProductCard = ({ product }) => {
     <Link to={`/product/${product.id}`} className="product-card">
       <div className="product-image-container">
         <img src={product.image} alt={product.name} className="product-image" />
-        {hasDiscount && (
+        {hasDiscount ? (
           <span className="discount-badge">-{product.discount}%</span>
-        )}
-        {product.featured && <span className="featured-badge">Destaque</span>}
-        {product.stock < 5 && product.stock > 0 && (
+        ) : null}
+        {product.featured ? <span className="featured-badge">Destaque</span> : null}
+        {product.stock < 5 && product.stock > 0 ? (
           <span className="low-stock-badge">Últimas unidades</span>
-        )}
-        {product.stock === 0 && (
+        ) : null}
+        {product.stock === 0 ? (
           <span className="out-of-stock-badge">Esgotado</span>
-        )}
+        ) : null}
       </div>
       <div className="product-info">
         <h3 className="product-name">{product.name}</h3>
@@ -32,11 +32,11 @@ const ProductCard = ({ product }) => {
         <p className="product-description">{product.description}</p>
         <div className="product-footer">
           <div className="product-price">
-            {hasDiscount && (
+            {hasDiscount ? (
               <span className="original-price">
                 R$ {product.price.toFixed(2).replace('.', ',')}
               </span>
-            )}
+            ) : null}
             <span className={hasDiscount ? 'discounted-price' : ''}>
               R$ {finalPrice.toFixed(2).replace('.', ',')}
             </span>

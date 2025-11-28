@@ -26,16 +26,22 @@ const ProductDetail = () => {
       setLoading(false);
     }
   };
+
   const handleAddToCart = () => {
     addToCart(product, quantity);
     navigate('/cart');
   };
+
   if (loading) {
     return <div className="loading">Carregando...</div>;
   }
   if (!product) {
     return <div className="error">Produto não encontrado</div>;
   }
+
+  const hasDiscount = product.discount && product.discount > 0;
+  const finalPrice = hasDiscount ? product.price * (1 - product.discount / 100) : product.price;
+
   return (
     <div className="product-detail">
       <div className="container">
@@ -49,12 +55,35 @@ const ProductDetail = () => {
           <div className="product-details">
             <div className="product-badges">
               <span className="category-badge">{product.category}</span>
-              {product.featured && <span className="featured-badge">⭐ Destaque</span>}
+              {hasDiscount ? <span className="discount-badge">-{product.discount}%</span> : null}
+              {product.featured ? <span className="featured-badge">⭐ Destaque</span> : null}
             </div>
             <h1 className="product-title">{product.name}</h1>
             
             <div className="product-price-section">
-              <span className="price">R$ {product.price.toFixed(2).replace('.', ',')}</span>
+              {hasDiscount ? (
+                <>
+                  <div className="price-with-discount">
+                    <span className="price-label">De:</span>
+                    <span className="original-price-detail">
+                      R$ {product.price.toFixed(2).replace('.', ',')}
+                    </span>
+                  </div>
+                  <div className="price-with-discount">
+                    <span className="price-label-main">Por:</span>
+                    <span className="price">
+                      R$ {finalPrice.toFixed(2).replace('.', ',')}
+                    </span>
+                  </div>
+                  <div className="savings">
+                    💰 Economize R$ {(product.price - finalPrice).toFixed(2).replace('.', ',')}
+                  </div>
+                </>
+              ) : (
+                <span className="price">
+                  R$ {finalPrice.toFixed(2).replace('.', ',')}
+                </span>
+              )}
             </div>
             <p className="product-full-description">{product.description}</p>
             <div className="stock-info">

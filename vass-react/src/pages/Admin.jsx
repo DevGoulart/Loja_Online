@@ -293,6 +293,7 @@ const Admin = () => {
                       <th>Nome</th>
                       <th>Categoria</th>
                       <th>Preço</th>
+                      <th>Desconto</th>
                       <th>Estoque</th>
                       <th>Ações</th>
                     </tr>
@@ -309,6 +310,13 @@ const Admin = () => {
                         </td>
                         <td>{product.category}</td>
                         <td>R$ {product.price.toFixed(2)}</td>
+                        <td>
+                          {product.discount > 0 ? (
+                            <span style={{color: '#f5576c', fontWeight: '600'}}>-{product.discount}%</span>
+                          ) : (
+                            <span>-</span>
+                          )}
+                        </td>
                         <td>
                           <span className={`stock-badge ${product.stock === 0 ? 'out' : product.stock < 5 ? 'low' : ''}`}>
                             {product.stock}

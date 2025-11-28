@@ -8,6 +8,7 @@
     "category": "Eletrônicos",
     "stock": 15,
     "featured": true,
+    "discount": 15,
     "createdAt": "2025-11-27T10:00:00.000Z"
   },
   {
@@ -19,6 +20,7 @@
     "category": "Eletrônicos",
     "stock": 8,
     "featured": true,
+    "discount": 0,
     "createdAt": "2025-11-27T10:00:00.000Z"
   },
   {
@@ -30,6 +32,7 @@
     "category": "Áudio",
     "stock": 25,
     "featured": true,
+    "discount": 20,
     "createdAt": "2025-11-27T10:00:00.000Z"
   },
   {
@@ -41,6 +44,7 @@
     "category": "Wearables",
     "stock": 20,
     "featured": false,
+    "discount": 10,
     "createdAt": "2025-11-27T10:00:00.000Z"
   },
   {
@@ -52,6 +56,7 @@
     "category": "Fotografia",
     "stock": 5,
     "featured": false,
+    "discount": 0,
     "createdAt": "2025-11-27T10:00:00.000Z"
   },
   {
@@ -63,6 +68,7 @@
     "category": "Eletrônicos",
     "stock": 12,
     "featured": false,
+    "discount": 25,
     "createdAt": "2025-11-27T10:00:00.000Z"
   },
   {
@@ -74,6 +80,7 @@
     "category": "Áudio",
     "stock": 30,
     "featured": false,
+    "discount": 0,
     "createdAt": "2025-11-27T10:00:00.000Z"
   },
   {
@@ -85,6 +92,7 @@
     "category": "Periféricos",
     "stock": 40,
     "featured": false,
+    "discount": 5,
     "createdAt": "2025-11-27T10:00:00.000Z"
   },
   {
@@ -96,6 +104,7 @@
     "category": "Periféricos",
     "stock": 18,
     "featured": true,
+    "discount": 30,
     "createdAt": "2025-11-27T10:00:00.000Z"
   },
   {
@@ -107,6 +116,7 @@
     "category": "Monitores",
     "stock": 7,
     "featured": true,
+    "discount": 12,
     "createdAt": "2025-11-27T10:00:00.000Z"
   }
 ]
