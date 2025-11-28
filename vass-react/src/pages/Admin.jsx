@@ -10,9 +10,12 @@ const Admin = () => {
   const [activeTab, setActiveTab] = useState('products');
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showProductForm, setShowProductForm] = useState(false);
+  const [showCouponForm, setShowCouponForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [editingCoupon, setEditingCoupon] = useState(null);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -23,18 +26,33 @@ const Admin = () => {
     featured: false,
     discount: 0
   });
+
+  const [couponFormData, setCouponFormData] = useState({
+    code: '',
+    type: 'percentage',
+    discount: '',
+    description: '',
+    usageLimit: '',
+    usedCount: 0,
+    active: true
+  });
+
   useEffect(() => {
     loadData();
   }, [activeTab]);
+
   const loadData = async () => {
     setLoading(true);
     try {
       if (activeTab === 'products') {
         const data = await api.getProducts();
         setProducts(data);
-      } else {
+      } else if (activeTab === 'orders') {
         const data = await api.getOrders();
         setOrders(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      } else if (activeTab === 'coupons') {
+        const data = await api.getCoupons();
+        setCoupons(data || []);
       }
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
@@ -116,6 +134,105 @@ const Admin = () => {
       alert('Erro ao atualizar status do pedido');
     }
   };
+
+  const handleCouponFormChange = (e) => {
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    setCouponFormData({
+      ...couponFormData,
+      [e.target.name]: value
+    });
+  };
+
+  const handleSubmitCoupon = async (e) => {
+    e.preventDefault();
+    
+    try {
+      const couponData = {
+        code: couponFormData.code.toUpperCase().trim(),
+        type: couponFormData.type,
+        discount: parseFloat(couponFormData.discount),
+        description: couponFormData.description || '',
+        usageLimit: couponFormData.usageLimit ? parseInt(couponFormData.usageLimit) : null,
+        usedCount: editingCoupon ? couponFormData.usedCount : 0,
+        active: couponFormData.active
+      };
+
+      // Validação
+      if (!couponData.code) {
+        alert('Código do cupom é obrigatório');
+        return;
+      }
+
+      if (isNaN(couponData.discount) || couponData.discount <= 0) {
+        alert('Valor do desconto deve ser maior que zero');
+        return;
+      }
+
+      if (couponData.type === 'percentage' && couponData.discount > 100) {
+        alert('Desconto percentual não pode ser maior que 100%');
+        return;
+      }
+
+      if (editingCoupon) {
+        await api.updateCoupon(editingCoupon.id, couponData);
+      } else {
+        await api.createCoupon(couponData);
+      }
+
+      setShowCouponForm(false);
+      setEditingCoupon(null);
+      setCouponFormData({
+        code: '',
+        type: 'percentage',
+        discount: '',
+        description: '',
+        usageLimit: '',
+        usedCount: 0,
+        active: true
+      });
+      loadData();
+    } catch (error) {
+      console.error('Erro ao salvar cupom:', error);
+      alert(`Erro ao salvar cupom: ${error.message || 'Erro desconhecido'}`);
+    }
+  };
+
+  const handleEditCoupon = (coupon) => {
+    setEditingCoupon(coupon);
+    setCouponFormData({
+      code: coupon.code,
+      type: coupon.type,
+      discount: coupon.discount,
+      description: coupon.description,
+      usageLimit: coupon.usageLimit || '',
+      usedCount: coupon.usedCount || 0,
+      active: coupon.active
+    });
+    setShowCouponForm(true);
+  };
+
+  const handleDeleteCoupon = async (id) => {
+    if (!window.confirm('Tem certeza que deseja deletar este cupom?')) return;
+    
+    try {
+      await api.deleteCoupon(id);
+      loadData();
+    } catch (error) {
+      console.error('Erro ao deletar cupom:', error);
+      alert('Erro ao deletar cupom');
+    }
+  };
+
+  const handleToggleCouponStatus = async (id, currentStatus) => {
+    try {
+      await api.updateCoupon(id, { active: !currentStatus });
+      loadData();
+    } catch (error) {
+      console.error('Erro ao atualizar status do cupom:', error);
+      alert('Erro ao atualizar status do cupom');
+    }
+  };
+
   return (
     <div className="admin-page">
       <div className="container">
@@ -146,6 +263,12 @@ const Admin = () => {
             onClick={() => setActiveTab('orders')}
           >
             📋 Pedidos
+          </button>
+          <button
+            className={`tab-btn ${activeTab === 'coupons' ? 'active' : ''}`}
+            onClick={() => setActiveTab('coupons')}
+          >
+            🎟️ Cupons
           </button>
         </div>
         {activeTab === 'products' && (
@@ -401,6 +524,221 @@ const Admin = () => {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'coupons' && (
+          <div className="admin-content">
+            <div className="content-header">
+              <h2>Gerenciar Cupons</h2>
+              <button
+                className="add-btn"
+                onClick={() => {
+                  setShowCouponForm(true);
+                  setEditingCoupon(null);
+                  setCouponFormData({
+                    code: '',
+                    type: 'percentage',
+                    discount: '',
+                    description: '',
+                    usageLimit: '',
+                    usedCount: 0,
+                    active: true
+                  });
+                }}
+              >
+                + Adicionar Cupom
+              </button>
+            </div>
+
+            {showCouponForm && (
+              <div className="modal-overlay" onClick={() => setShowCouponForm(false)}>
+                <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                  <div className="modal-header">
+                    <h2>{editingCoupon ? 'Editar Cupom' : 'Novo Cupom'}</h2>
+                    <button className="close-btn" onClick={() => setShowCouponForm(false)}>×</button>
+                  </div>
+
+                  <form onSubmit={handleSubmitCoupon} className="product-form">
+                    <div className="form-group">
+                      <label>Código do Cupom *</label>
+                      <input
+                        type="text"
+                        name="code"
+                        value={couponFormData.code}
+                        onChange={handleCouponFormChange}
+                        placeholder="Ex: VASS20"
+                        style={{ textTransform: 'uppercase' }}
+                        required
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label>Tipo de Desconto *</label>
+                      <select
+                        name="type"
+                        value={couponFormData.type}
+                        onChange={handleCouponFormChange}
+                        required
+                      >
+                        <option value="percentage">Porcentagem (%)</option>
+                        <option value="fixed">Valor Fixo (R$)</option>
+                      </select>
+                    </div>
+
+                    <div className="form-group">
+                      <label>
+                        Valor do Desconto * 
+                        {couponFormData.type === 'percentage' ? ' (%)' : ' (R$)'}
+                      </label>
+                      <input
+                        type="number"
+                        name="discount"
+                        value={couponFormData.discount}
+                        onChange={handleCouponFormChange}
+                        min="0"
+                        max={couponFormData.type === 'percentage' ? '100' : undefined}
+                        step={couponFormData.type === 'percentage' ? '1' : '0.01'}
+                        placeholder={couponFormData.type === 'percentage' ? '0-100' : '0.00'}
+                        required
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label>Descrição</label>
+                      <input
+                        type="text"
+                        name="description"
+                        value={couponFormData.description}
+                        onChange={handleCouponFormChange}
+                        placeholder="Ex: 20% de desconto"
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <label>Limite de Uso</label>
+                      <input
+                        type="number"
+                        name="usageLimit"
+                        value={couponFormData.usageLimit}
+                        onChange={handleCouponFormChange}
+                        min="1"
+                        placeholder="Ilimitado"
+                      />
+                      <small style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>
+                        Deixe em branco para uso ilimitado
+                      </small>
+                    </div>
+
+                    <div className="form-group checkbox-group">
+                      <label>
+                        <input
+                          type="checkbox"
+                          name="active"
+                          checked={couponFormData.active}
+                          onChange={handleCouponFormChange}
+                        />
+                        Cupom Ativo
+                      </label>
+                    </div>
+
+                    <div className="form-actions">
+                      <button type="button" className="cancel-btn" onClick={() => setShowCouponForm(false)}>
+                        Cancelar
+                      </button>
+                      <button type="submit" className="save-btn">
+                        {editingCoupon ? 'Atualizar' : 'Criar'} Cupom
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {loading ? (
+              <div className="loading">Carregando...</div>
+            ) : (
+              <div className="coupons-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Código</th>
+                      <th>Tipo</th>
+                      <th>Desconto</th>
+                      <th>Descrição</th>
+                      <th>Uso</th>
+                      <th>Status</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {coupons.length === 0 ? (
+                      <tr>
+                        <td colSpan="7" style={{ textAlign: 'center', padding: '2rem' }}>
+                          Nenhum cupom cadastrado
+                        </td>
+                      </tr>
+                    ) : (
+                      coupons.map(coupon => (
+                        <tr key={coupon.id}>
+                          <td>
+                            <strong style={{ fontFamily: 'monospace', fontSize: '1.1rem' }}>
+                              {coupon.code}
+                            </strong>
+                          </td>
+                          <td>
+                            <span className="coupon-type-badge">
+                              {coupon.type === 'percentage' ? '📊 Porcentagem' : '💵 Valor Fixo'}
+                            </span>
+                          </td>
+                          <td>
+                            <span style={{ color: '#48bb78', fontWeight: '600' }}>
+                              {coupon.type === 'percentage' 
+                                ? `-${coupon.discount}%` 
+                                : `R$ ${coupon.discount.toFixed(2)}`
+                              }
+                            </span>
+                          </td>
+                          <td>{coupon.description || '-'}</td>
+                          <td>
+                            <span style={{ fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
+                              {coupon.usedCount || 0}
+                              {coupon.usageLimit ? ` / ${coupon.usageLimit}` : ' / ∞'}
+                            </span>
+                          </td>
+                          <td>
+                            <button
+                              className={`status-badge ${coupon.active ? 'active' : 'inactive'}`}
+                              onClick={() => handleToggleCouponStatus(coupon.id, coupon.active)}
+                            >
+                              {coupon.active ? '✓ Ativo' : '✗ Inativo'}
+                            </button>
+                          </td>
+                          <td>
+                            <div className="action-buttons">
+                              <button
+                                className="edit-btn icon-btn"
+                                onClick={() => handleEditCoupon(coupon)}
+                                title="Editar cupom"
+                              >
+                                ✏️
+                              </button>
+                              <button
+                                className="delete-btn icon-btn"
+                                onClick={() => handleDeleteCoupon(coupon.id)}
+                                title="Deletar cupom"
+                              >
+                                🗑️
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

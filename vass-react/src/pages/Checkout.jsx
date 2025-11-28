@@ -11,6 +11,7 @@ const Checkout = () => {
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -21,6 +22,7 @@ const Checkout = () => {
     zipCode: '',
     paymentMethod: 'credit-card'
   });
+
   const AVAILABLE_COUPONS = {
     'VASS10': { discount: 10, type: 'percentage', description: '10% de desconto' },
     'VASS20': { discount: 20, type: 'percentage', description: '20% de desconto' },
@@ -35,18 +37,29 @@ const Checkout = () => {
     });
   };
 
-  const handleApplyCoupon = () => {
+  const handleApplyCoupon = async () => {
     setCouponError('');
-    const coupon = AVAILABLE_COUPONS[couponCode.toUpperCase()];
+    setCouponLoading(true);
     
-    if (!coupon) {
-      setCouponError('Cupom inválido');
+    try {
+      const coupon = await api.getCoupon(couponCode.toUpperCase());
+      
+      // Verificar se o cupom atingiu o limite de uso
+      if (coupon.usageLimit && coupon.usedCount >= coupon.usageLimit) {
+        setCouponError('Este cupom atingiu o limite de uso');
+        setAppliedCoupon(null);
+        setCouponLoading(false);
+        return;
+      }
+      
+      setAppliedCoupon(coupon);
+      setCouponError('');
+    } catch (error) {
+      setCouponError('Cupom inválido ou inativo');
       setAppliedCoupon(null);
-      return;
+    } finally {
+      setCouponLoading(false);
     }
-    
-    setAppliedCoupon({ code: couponCode.toUpperCase(), ...coupon });
-    setCouponError('');
   };
 
   const handleRemoveCoupon = () => {
@@ -331,9 +344,9 @@ const Checkout = () => {
                     type="button"
                     onClick={handleApplyCoupon}
                     className="apply-coupon-btn"
-                    disabled={!couponCode}
+                    disabled={!couponCode || couponLoading}
                   >
-                    Aplicar
+                    {couponLoading ? 'Verificando...' : 'Aplicar'}
                   </button>
                 </div>
               ) : (

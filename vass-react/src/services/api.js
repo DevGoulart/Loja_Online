@@ -58,5 +58,45 @@ export const api = {
     });
     if (!response.ok) throw new Error('Erro ao atualizar pedido');
     return response.json();
+  },
+
+  getCoupons: async () => {
+    const response = await fetch(`${API_URL}/coupons`);
+    if (!response.ok) throw new Error('Erro ao buscar cupons');
+    return response.json();
+  },
+
+  getCoupon: async (code) => {
+    const response = await fetch(`${API_URL}/coupons/${code}`);
+    if (!response.ok) throw new Error('Erro ao buscar cupom');
+    return response.json();
+  },
+
+  createCoupon: async (coupon) => {
+    const response = await fetch(`${API_URL}/coupons`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(coupon)
+    });
+    if (!response.ok) throw new Error('Erro ao criar cupom');
+    return response.json();
+  },
+
+  updateCoupon: async (id, coupon) => {
+    const response = await fetch(`${API_URL}/coupons/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(coupon)
+    });
+    if (!response.ok) throw new Error('Erro ao atualizar cupom');
+    return response.json();
+  },
+
+  deleteCoupon: async (id) => {
+    const response = await fetch(`${API_URL}/coupons/${id}`, {
+      method: 'DELETE'
+    });
+    if (!response.ok) throw new Error('Erro ao deletar cupom');
+    return response.json();
   }
 };

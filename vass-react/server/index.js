@@ -16,6 +16,7 @@ app.use(express.json());
 const DATA_DIR = join(__dirname, 'data');
 const PRODUCTS_FILE = join(DATA_DIR, 'products.json');
 const ORDERS_FILE = join(DATA_DIR, 'orders.json');
+const COUPONS_FILE = join(DATA_DIR, 'coupons.json');
 async function ensureDataDir() {
   try {
     await fs.access(DATA_DIR);
@@ -156,12 +157,85 @@ app.put('/api/orders/:id', async (req, res) => {
     res.status(500).json({ error: 'Erro ao atualizar pedido' });
   }
 });
+
+// Cupons routes
+app.get('/api/coupons', async (req, res) => {
+  try {
+    const coupons = await readJSON(COUPONS_FILE, []);
+    res.json(coupons);
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao buscar cupons' });
+  }
+});
+
+app.get('/api/coupons/:code', async (req, res) => {
+  try {
+    const coupons = await readJSON(COUPONS_FILE, []);
+    const coupon = coupons.find(c => c.code === req.params.code.toUpperCase() && c.active);
+    if (!coupon) {
+      return res.status(404).json({ error: 'Cupom não encontrado ou inativo' });
+    }
+    res.json(coupon);
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao buscar cupom' });
+  }
+});
+
+app.post('/api/coupons', async (req, res) => {
+  try {
+    const coupons = await readJSON(COUPONS_FILE, []);
+    const newCoupon = {
+      id: coupons.length > 0 ? Math.max(...coupons.map(c => c.id)) + 1 : 1,
+      ...req.body,
+      code: req.body.code.toUpperCase(),
+      createdAt: new Date().toISOString()
+    };
+    coupons.push(newCoupon);
+    await writeJSON(COUPONS_FILE, coupons);
+    res.status(201).json(newCoupon);
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao criar cupom' });
+  }
+});
+
+app.put('/api/coupons/:id', async (req, res) => {
+  try {
+    const coupons = await readJSON(COUPONS_FILE, []);
+    const index = coupons.findIndex(c => c.id === parseInt(req.params.id));
+    if (index === -1) {
+      return res.status(404).json({ error: 'Cupom não encontrado' });
+    }
+    coupons[index] = {
+      ...coupons[index],
+      ...req.body,
+      id: coupons[index].id,
+      updatedAt: new Date().toISOString()
+    };
+    await writeJSON(COUPONS_FILE, coupons);
+    res.json(coupons[index]);
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao atualizar cupom' });
+  }
+});
+
+app.delete('/api/coupons/:id', async (req, res) => {
+  try {
+    const coupons = await readJSON(COUPONS_FILE, []);
+    const filteredCoupons = coupons.filter(c => c.id !== parseInt(req.params.id));
+    await writeJSON(COUPONS_FILE, filteredCoupons);
+    res.json({ message: 'Cupom deletado com sucesso' });
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao deletar cupom' });
+  }
+});
+
 async function startServer() {
   await ensureDataDir();
   app.listen(PORT, () => {
     console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);
     console.log(`📦 API de produtos: http://localhost:${PORT}/api/products`);
     console.log(`📋 API de pedidos: http://localhost:${PORT}/api/orders`);
+    console.log(`🎟️ API de cupons: http://localhost:${PORT}/api/coupons`);
   });
 }
 startServer();

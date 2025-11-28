@@ -160,7 +160,8 @@
   font-size: 0.95rem;
 }
 .form-group input,
-.form-group textarea {
+.form-group textarea,
+.form-group select {
   padding: 0.75rem;
   border: 2px solid var(--border-color);
   border-radius: 8px;
@@ -171,7 +172,8 @@
   color: var(--text-primary);
 }
 .form-group input:focus,
-.form-group textarea:focus {
+.form-group textarea:focus,
+.form-group select:focus {
   outline: none;
   border-color: #667eea;
 }
@@ -243,7 +245,22 @@ td {
   padding: 1rem;
   border-bottom: 1px solid var(--border-color);
   color: var(--text-primary);
+  vertical-align: middle;
 }
+
+.coupon-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: rgba(102, 126, 234, 0.1);
+  color: #667eea;
+  border: 1px solid rgba(102, 126, 234, 0.3);
+}
+
 .table-image {
   width: 60px;
   height: 60px;
@@ -272,6 +289,7 @@ td {
   display: flex;
   gap: 0.5rem;
 }
+
 .edit-btn,
 .delete-btn {
   background: transparent;
@@ -281,6 +299,21 @@ td {
   padding: 0.25rem;
   transition: transform 0.2s ease;
 }
+
+.icon-btn {
+  font-size: 1.5rem;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.icon-btn:hover {
+  transform: scale(1.15);
+  background: var(--card-bg);
+  border-color: var(--text-secondary);
+}
+
 .edit-btn:hover,
 .delete-btn:hover {
   transform: scale(1.2);
@@ -404,6 +437,41 @@ td {
   color: var(--text-secondary);
   font-size: 1.125rem;
 }
+
+.coupons-table {
+  background: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px var(--card-shadow);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.status-badge {
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.status-badge.active {
+  background: rgba(72, 187, 120, 0.1);
+  color: #48bb78;
+  border: 2px solid #48bb78;
+}
+
+.status-badge.inactive {
+  background: rgba(245, 101, 101, 0.1);
+  color: #f56565;
+  border: 2px solid #f56565;
+}
+
+.status-badge:hover {
+  transform: scale(1.05);
+}
+
 @media (max-width: 768px) {
   .admin-tabs {
     overflow-x: auto;
