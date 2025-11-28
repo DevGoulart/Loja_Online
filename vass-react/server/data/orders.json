@@ -1,0 +1,27 @@
+[
+  {
+    "id": 1,
+    "customer": {
+      "name": "Teste da Silva",
+      "email": "teste@gmail.com",
+      "phone": "24981207832",
+      "address": "Rua teste",
+      "city": "cidade teste",
+      "state": "estado teste",
+      "zipCode": "12345678",
+      "paymentMethod": "pix"
+    },
+    "items": [
+      {
+        "productId": 1,
+        "name": "Smartphone Galaxy Pro",
+        "price": 2999.99,
+        "quantity": 1
+      }
+    ],
+    "total": 2999.99,
+    "paymentMethod": "pix",
+    "status": "pending",
+    "createdAt": "2025-11-27T23:44:02.722Z"
+  }
+]

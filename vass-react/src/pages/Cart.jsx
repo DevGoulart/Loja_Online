@@ -1,0 +1,111 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCart } from '../context/CartContext';
+import './Cart.css';
+
+const Cart = () => {
+  const navigate = useNavigate();
+  const { cart, removeFromCart, updateQuantity, getCartTotal, clearCart } = useCart();
+  if (cart.length === 0) {
+    return (
+      <div className="empty-cart">
+        <div className="empty-cart-content">
+          <span className="empty-icon">🛒</span>
+          <h2>Seu carrinho está vazio</h2>
+          <p>Adicione produtos para começar suas compras</p>
+          <button className="continue-shopping" onClick={() => navigate('/')}>
+            Continuar Comprando
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="cart-page">
+      <div className="container">
+        <div className="cart-header">
+          <h1>Meu Carrinho</h1>
+          <button className="clear-cart-btn" onClick={clearCart}>
+            Limpar Carrinho
+          </button>
+        </div>
+        <div className="cart-content">
+          <div className="cart-items">
+            {cart.map(item => (
+              <div key={item.id} className="cart-item">
+                <img src={item.image} alt={item.name} className="cart-item-image" />
+                
+                <div className="cart-item-details">
+                  <h3 className="cart-item-name">{item.name}</h3>
+                  <p className="cart-item-category">{item.category}</p>
+                  <p className="cart-item-price">
+                    R$ {item.price.toFixed(2).replace('.', ',')}
+                  </p>
+                </div>
+                <div className="cart-item-actions">
+                  <div className="quantity-controls">
+                    <button
+                      onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                      disabled={item.quantity <= 1}
+                    >
+                      -
+                    </button>
+                    <span className="quantity">{item.quantity}</span>
+                    <button
+                      onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                      disabled={item.quantity >= item.stock}
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="cart-item-total">
+                    R$ {(item.price * item.quantity).toFixed(2).replace('.', ',')}
+                  </div>
+                  <button
+                    className="remove-btn"
+                    onClick={() => removeFromCart(item.id)}
+                  >
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="cart-summary">
+            <h2>Resumo do Pedido</h2>
+            
+            <div className="summary-row">
+              <span>Subtotal:</span>
+              <span>R$ {getCartTotal().toFixed(2).replace('.', ',')}</span>
+            </div>
+            
+            <div className="summary-row">
+              <span>Frete:</span>
+              <span className="free-shipping">Grátis</span>
+            </div>
+            
+            <div className="summary-divider"></div>
+            
+            <div className="summary-row total">
+              <span>Total:</span>
+              <span>R$ {getCartTotal().toFixed(2).replace('.', ',')}</span>
+            </div>
+            <button
+              className="checkout-btn"
+              onClick={() => navigate('/checkout')}
+            >
+              Finalizar Compra
+            </button>
+            <button
+              className="continue-shopping-btn"
+              onClick={() => navigate('/')}
+            >
+              Continuar Comprando
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+export default Cart;
