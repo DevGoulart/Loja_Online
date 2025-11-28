@@ -17,7 +17,6 @@ const __dirname = dirname(__filename);
 const app = express();
 const PORT = 3001;
 
-// Security middleware
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -30,31 +29,29 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
 }));
 
-// Rate limiting
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  windowMs: 15 * 60 * 1000,
+  max: 100,
   message: 'Muitas requisições deste IP, tente novamente mais tarde.'
 });
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5, // 5 login attempts per 15 minutes
+  max: 5,
   message: 'Muitas tentativas de login, tente novamente em 15 minutos.'
 });
 
 app.use('/api/', limiter);
 
-// CORS with specific origin
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',
   credentials: true,
   optionsSuccessStatus: 200
 }));
 
-app.use(express.json({ limit: '10kb' })); // Limit body size
-app.use(xss()); // XSS protection
-app.use(hpp()); // Prevent parameter pollution
+app.use(express.json({ limit: '10kb' }));
+app.use(xss());
+app.use(hpp());
 
 const DATA_DIR = join(__dirname, 'data');
 const PRODUCTS_FILE = join(DATA_DIR, 'products.json');
@@ -234,7 +231,6 @@ app.put('/api/orders/:id', async (req, res) => {
   }
 });
 
-// Cupons routes
 app.get('/api/coupons', async (req, res) => {
   try {
     const coupons = await readJSON(COUPONS_FILE, []);
@@ -305,7 +301,6 @@ app.delete('/api/coupons/:id', async (req, res) => {
   }
 });
 
-// Rotas de Autenticação
 app.post('/api/auth/register', 
   authLimiter,
   [

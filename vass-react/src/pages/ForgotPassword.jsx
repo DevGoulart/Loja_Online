@@ -163,7 +163,6 @@ const ForgotPassword = () => {
           </form>
         )}
 
-        {/* Passo 2: Código */}
         {step === 2 && (
           <form onSubmit={handleSubmitCode} className="forgot-password-form">
             {successMessage && (
@@ -219,7 +218,6 @@ const ForgotPassword = () => {
           </form>
         )}
 
-        {/* Passo 3: Nova Senha */}
         {step === 3 && (
           <form onSubmit={handleSubmitPassword} className="forgot-password-form">
             {successMessage && (

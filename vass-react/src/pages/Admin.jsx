@@ -157,7 +157,6 @@ const Admin = () => {
         active: couponFormData.active
       };
 
-      // Validação
       if (!couponData.code) {
         alert('Código do cupom é obrigatório');
         return;

@@ -44,7 +44,6 @@ const Checkout = () => {
     try {
       const coupon = await api.getCoupon(couponCode.toUpperCase());
       
-      // Verificar se o cupom atingiu o limite de uso
       if (coupon.usageLimit && coupon.usedCount >= coupon.usageLimit) {
         setCouponError('Este cupom atingiu o limite de uso');
         setAppliedCoupon(null);

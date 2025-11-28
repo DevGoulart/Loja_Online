@@ -54,6 +54,11 @@
   border-radius: 8px;
   font-size: 1rem;
   transition: all 0.2s ease;
+  text-align: left;
+}
+
+.form-group input::placeholder {
+  text-align: left;
 }
 .form-group input:focus {
   outline: none;

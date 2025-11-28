@@ -1,6 +1,5 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
-// Sanitize input to prevent XSS
 const sanitizeInput = (input) => {
   if (typeof input === 'string') {
     return input.replace(/<[^>]*>/g, '').trim();
@@ -15,7 +14,6 @@ const sanitizeInput = (input) => {
   return input;
 };
 
-// Enhanced fetch with error handling and timeout
 const fetchWithTimeout = async (url, options = {}, timeout = 10000) => {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeout);

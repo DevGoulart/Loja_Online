@@ -59,6 +59,11 @@
   transition: border-color 0.2s ease;
   background: var(--input-bg);
   color: var(--text-primary);
+  text-align: left;
+}
+
+.form-group input::placeholder {
+  text-align: left;
 }
 
 .form-group input:focus {
