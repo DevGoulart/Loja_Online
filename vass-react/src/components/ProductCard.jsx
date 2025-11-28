@@ -18,12 +18,12 @@ const ProductCard = ({ product }) => {
         {hasDiscount ? (
           <span className="discount-badge">-{product.discount}%</span>
         ) : null}
-        {product.featured ? <span className="featured-badge">Destaque</span> : null}
-        {product.stock < 5 && product.stock > 0 ? (
-          <span className="low-stock-badge">Últimas unidades</span>
-        ) : null}
         {product.stock === 0 ? (
           <span className="out-of-stock-badge">Esgotado</span>
+        ) : product.stock < 5 && product.stock > 0 ? (
+          <span className="low-stock-badge">Últimas unidades</span>
+        ) : product.featured ? (
+          <span className="featured-badge">Destaque</span>
         ) : null}
       </div>
       <div className="product-info">

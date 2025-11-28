@@ -60,16 +60,20 @@
   right: 12px;
 }
 .featured-badge {
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
   color: white;
+  z-index: 1;
 }
 .low-stock-badge {
   background: #ffa726;
   color: white;
+  z-index: 2;
 }
 .out-of-stock-badge {
   background: #ef5350;
   color: white;
+  z-index: 3;
+  font-size: 0.8rem;
 }
 .product-info {
   padding: 1.5rem;
