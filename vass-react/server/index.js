@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import fs from 'fs/promises';
@@ -17,6 +19,8 @@ const DATA_DIR = join(__dirname, 'data');
 const PRODUCTS_FILE = join(DATA_DIR, 'products.json');
 const ORDERS_FILE = join(DATA_DIR, 'orders.json');
 const COUPONS_FILE = join(DATA_DIR, 'coupons.json');
+const USERS_FILE = join(DATA_DIR, 'users.json');
+const PASSWORD_RESETS_FILE = join(DATA_DIR, 'password_resets.json');
 async function ensureDataDir() {
   try {
     await fs.access(DATA_DIR);
@@ -260,6 +264,198 @@ app.delete('/api/coupons/:id', async (req, res) => {
   }
 });
 
+// Rotas de Autenticação
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { name, email, password, phone } = req.body;
+    
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: 'Nome, email e senha são obrigatórios' });
+    }
+    
+    const users = await readJSON(USERS_FILE, []);
+    const existingUser = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    
+    if (existingUser) {
+      return res.status(400).json({ error: 'Email já cadastrado' });
+    }
+    
+    const hashedPassword = await bcrypt.hash(password, 10);
+    
+    const newUser = {
+      id: users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1,
+      name: name.trim(),
+      email: email.toLowerCase().trim(),
+      password: hashedPassword,
+      phone: phone || '',
+      role: 'customer',
+      createdAt: new Date().toISOString()
+    };
+    
+    users.push(newUser);
+    await writeJSON(USERS_FILE, users);
+    
+    const { password: _, ...userWithoutPassword } = newUser;
+    res.status(201).json({ success: true, user: userWithoutPassword });
+  } catch (error) {
+    console.error('Erro no registro:', error);
+    res.status(500).json({ error: 'Erro ao criar conta' });
+  }
+});
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email e senha são obrigatórios' });
+    }
+    
+    const users = await readJSON(USERS_FILE, []);
+    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    
+    if (!user) {
+      return res.status(401).json({ error: 'Email ou senha incorretos' });
+    }
+    
+    const validPassword = await bcrypt.compare(password, user.password);
+    
+    if (!validPassword) {
+      return res.status(401).json({ error: 'Email ou senha incorretos' });
+    }
+    
+    const { password: _, ...userWithoutPassword } = user;
+    res.json({ success: true, user: userWithoutPassword });
+  } catch (error) {
+    console.error('Erro no login:', error);
+    res.status(500).json({ error: 'Erro ao fazer login' });
+  }
+});
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body;
+    
+    if (!email) {
+      return res.status(400).json({ error: 'Email é obrigatório' });
+    }
+    
+    const users = await readJSON(USERS_FILE, []);
+    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    
+    if (!user) {
+      // Por segurança, retorna sucesso mesmo se o email não existir
+      return res.json({ success: true, message: 'Se o email existir, você receberá um código de recuperação' });
+    }
+    
+    // Gerar código de 6 dígitos
+    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    
+    const resets = await readJSON(PASSWORD_RESETS_FILE, []);
+    
+    // Remover códigos antigos do mesmo email
+    const filteredResets = resets.filter(r => r.email !== email);
+    
+    filteredResets.push({
+      email,
+      code: resetCode,
+      token: resetToken,
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(), // 15 minutos
+      createdAt: new Date().toISOString()
+    });
+    
+    await writeJSON(PASSWORD_RESETS_FILE, filteredResets);
+    
+    // Em produção, você enviaria o código por email
+    // Por enquanto, retornamos o código na resposta (apenas para desenvolvimento)
+    res.json({ 
+      success: true, 
+      message: 'Código de recuperação gerado',
+      // REMOVER EM PRODUÇÃO:
+      resetCode: resetCode // Apenas para desenvolvimento
+    });
+  } catch (error) {
+    console.error('Erro ao solicitar recuperação:', error);
+    res.status(500).json({ error: 'Erro ao processar solicitação' });
+  }
+});
+
+app.post('/api/auth/verify-reset-code', async (req, res) => {
+  try {
+    const { email, code } = req.body;
+    
+    if (!email || !code) {
+      return res.status(400).json({ error: 'Email e código são obrigatórios' });
+    }
+    
+    const resets = await readJSON(PASSWORD_RESETS_FILE, []);
+    const reset = resets.find(r => 
+      r.email.toLowerCase() === email.toLowerCase() && 
+      r.code === code
+    );
+    
+    if (!reset) {
+      return res.status(400).json({ error: 'Código inválido' });
+    }
+    
+    if (new Date(reset.expiresAt) < new Date()) {
+      return res.status(400).json({ error: 'Código expirado. Solicite um novo código' });
+    }
+    
+    res.json({ success: true, token: reset.token });
+  } catch (error) {
+    console.error('Erro ao verificar código:', error);
+    res.status(500).json({ error: 'Erro ao verificar código' });
+  }
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const { email, token, newPassword } = req.body;
+    
+    if (!email || !token || !newPassword) {
+      return res.status(400).json({ error: 'Todos os campos são obrigatórios' });
+    }
+    
+    const resets = await readJSON(PASSWORD_RESETS_FILE, []);
+    const reset = resets.find(r => 
+      r.email.toLowerCase() === email.toLowerCase() && 
+      r.token === token
+    );
+    
+    if (!reset) {
+      return res.status(400).json({ error: 'Token inválido' });
+    }
+    
+    if (new Date(reset.expiresAt) < new Date()) {
+      return res.status(400).json({ error: 'Token expirado. Solicite um novo código' });
+    }
+    
+    const users = await readJSON(USERS_FILE, []);
+    const userIndex = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
+    
+    if (userIndex === -1) {
+      return res.status(404).json({ error: 'Usuário não encontrado' });
+    }
+    
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    users[userIndex].password = hashedPassword;
+    users[userIndex].updatedAt = new Date().toISOString();
+    
+    await writeJSON(USERS_FILE, users);
+    
+    // Remover o token usado
+    const filteredResets = resets.filter(r => r.token !== token);
+    await writeJSON(PASSWORD_RESETS_FILE, filteredResets);
+    
+    res.json({ success: true, message: 'Senha alterada com sucesso' });
+  } catch (error) {
+    console.error('Erro ao redefinir senha:', error);
+    res.status(500).json({ error: 'Erro ao redefinir senha' });
+  }
+});
+
 async function startServer() {
   await ensureDataDir();
   app.listen(PORT, () => {
@@ -267,6 +463,7 @@ async function startServer() {
     console.log(`📦 API de produtos: http://localhost:${PORT}/api/products`);
     console.log(`📋 API de pedidos: http://localhost:${PORT}/api/orders`);
     console.log(`🎟️ API de cupons: http://localhost:${PORT}/api/coupons`);
+    console.log(`🔐 API de autenticação: http://localhost:${PORT}/api/auth`);
   });
 }
 startServer();

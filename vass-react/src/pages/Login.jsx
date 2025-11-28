@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './Login.css';
 
 const Login = () => {
-  const [isRegistering, setIsRegistering] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
-    password: '',
-    name: ''
+    password: ''
   });
   const [error, setError] = useState('');
-  const { login, register } = useAuth();
+  const { login, loading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const successMessage = location.state?.message;
 
   const handleChange = (e) => {
     setFormData({
@@ -21,47 +21,40 @@ const Login = () => {
     });
     setError('');
   };
-  const handleSubmit = (e) => {
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (isRegistering) {
-      const result = register(formData.email, formData.password, formData.name);
-      if (result.success) {
-        navigate('/');
-      } else {
-        setError(result.error);
-      }
+    
+    if (!formData.email || !formData.password) {
+      setError('Por favor, preencha todos os campos');
+      return;
+    }
+
+    const result = await login(formData.email, formData.password);
+    
+    if (result.success) {
+      navigate('/', {
+        state: { message: `Bem-vindo de volta, ${result.user.name}!` }
+      });
     } else {
-      const result = login(formData.email, formData.password);
-      if (result.success) {
-        navigate('/');
-      } else {
-        setError(result.error);
-      }
+      setError(result.error);
     }
   };
+
   return (
     <div className="login-page">
       <div className="login-container">
         <div className="login-header">
           <span className="user-icon">👤</span>
-          <h1>{isRegistering ? 'Criar Conta' : 'Entrar'}</h1>
-          <p>{isRegistering ? 'Preencha seus dados para criar uma conta' : 'Entre com suas credenciais'}</p>
+          <h1>Entrar</h1>
+          <p>Entre com suas credenciais para acessar sua conta</p>
         </div>
+
+        {successMessage && (
+          <div className="success-message">{successMessage}</div>
+        )}
+
         <form onSubmit={handleSubmit} className="login-form">
-          {isRegistering && (
-            <div className="form-group">
-              <label htmlFor="name">Nome Completo:</label>
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="Seu nome"
-                required
-              />
-            </div>
-          )}
           <div className="form-group">
             <label htmlFor="email">Email:</label>
             <input
@@ -86,25 +79,35 @@ const Login = () => {
               required
             />
           </div>
-          {error && <div className="error-message">{error}</div>}
-          <button type="submit" className="login-btn">
-            {isRegistering ? 'Criar Conta' : 'Entrar'}
-          </button>
-          <div className="toggle-form">
-            <button
-              type="button"
-              className="toggle-btn"
-              onClick={() => {
-                setIsRegistering(!isRegistering);
-                setError('');
-                setFormData({ email: '', password: '', name: '' });
-              }}
-            >
-              {isRegistering
-                ? 'Já tem uma conta? Entrar'
-                : 'Não tem conta? Criar uma'}
-            </button>
+
+          <div className="forgot-password-link">
+            <Link to="/forgot-password">Esqueceu sua senha?</Link>
           </div>
+
+          {error && <div className="error-message">{error}</div>}
+
+          <button 
+            type="submit" 
+            className="login-btn"
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <span className="loading-spinner"></span>
+                Entrando...
+              </>
+            ) : (
+              'Entrar'
+            )}
+          </button>
+
+          <div className="register-section">
+            <p>Não tem uma conta?</p>
+            <Link to="/register" className="register-link">
+              Criar conta grátis
+            </Link>
+          </div>
+
           <div className="demo-credentials">
             <p><strong>👨‍💼 Contas de Teste:</strong></p>
             <div className="credential-box">

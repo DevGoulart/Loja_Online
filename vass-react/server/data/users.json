@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "email": "admin@vasscommercev2.com",
+    "password": "$2b$10$WCobV3loqT.Nznzy47EVUOUkqodpw0r8ravz97A6BnhybacDzxxda",
+    "name": "Administrador",
+    "role": "admin",
+    "phone": "",
+    "createdAt": "2025-11-27T10:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "email": "cliente@email.com",
+    "password": "$2b$10$JtG15IKIghk1TtKVzOLo9.MCCgV9dkvUckOENgz/FCI8qpFLsyKBq",
+    "name": "Cliente Teste",
+    "role": "customer",
+    "phone": "(11) 99999-9999",
+    "createdAt": "2025-11-27T10:00:00.000Z"
+  }
+]

@@ -63,9 +63,17 @@
 .admin-link:hover {
   background: rgba(255, 215, 0, 0.3);
 }
-.login-link {
+.header .login-link {
   background: rgba(255, 255, 255, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 0.625rem 1.25rem !important;
+  border-top: none !important;
+  text-align: left !important;
+  font-size: 1rem;
+}
+.header .login-link:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
 }
 .theme-toggle {
   background: rgba(255, 255, 255, 0.2);
