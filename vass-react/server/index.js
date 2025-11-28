@@ -125,14 +125,45 @@ app.get('/api/orders/:id', async (req, res) => {
 app.post('/api/orders', async (req, res) => {
   try {
     const orders = await readJSON(ORDERS_FILE, []);
+    const products = await readJSON(PRODUCTS_FILE, []);
+    
     const newOrder = {
       id: orders.length > 0 ? Math.max(...orders.map(o => o.id)) + 1 : 1,
       ...req.body,
       status: 'pending',
       createdAt: new Date().toISOString()
     };
+    
+    // Atualizar estoque dos produtos
+    for (const item of req.body.items) {
+      const productIndex = products.findIndex(p => p.id === item.productId);
+      if (productIndex !== -1) {
+        products[productIndex].stock = Math.max(0, products[productIndex].stock - item.quantity);
+      }
+    }
+    await writeJSON(PRODUCTS_FILE, products);
+    
     orders.push(newOrder);
     await writeJSON(ORDERS_FILE, orders);
+
+    // Se um cupom foi usado, incrementar o contador e desativar se atingir o limite
+    if (req.body.coupon) {
+      const coupons = await readJSON(COUPONS_FILE, []);
+      const couponIndex = coupons.findIndex(c => c.code === req.body.coupon);
+      
+      if (couponIndex !== -1) {
+        coupons[couponIndex].usedCount = (coupons[couponIndex].usedCount || 0) + 1;
+        
+        // Desativar cupom se atingiu o limite
+        if (coupons[couponIndex].usageLimit && 
+            coupons[couponIndex].usedCount >= coupons[couponIndex].usageLimit) {
+          coupons[couponIndex].active = false;
+        }
+        
+        await writeJSON(COUPONS_FILE, coupons);
+      }
+    }
+
     res.status(201).json(newOrder);
   } catch (error) {
     res.status(500).json({ error: 'Erro ao criar pedido' });
