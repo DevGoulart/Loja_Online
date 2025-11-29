@@ -48,7 +48,9 @@ const Admin = () => {
         const data = await api.getProducts();
         setProducts(data);
       } else if (activeTab === 'orders') {
+        console.log('Carregando pedidos...');
         const data = await api.getOrders();
+        console.log('Pedidos carregados:', data);
         setOrders(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
       } else if (activeTab === 'coupons') {
         const data = await api.getCoupons();
@@ -56,6 +58,7 @@ const Admin = () => {
       }
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
+      alert('Erro ao carregar dados: ' + error.message);
     } finally {
       setLoading(false);
     }

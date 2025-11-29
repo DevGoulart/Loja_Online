@@ -18,15 +18,9 @@ const app = express();
 const PORT = 3001;
 
 app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      styleSrc: ["'self'", "'unsafe-inline'"],
-      scriptSrc: ["'self'"],
-      imgSrc: ["'self'", "data:", "https:"],
-    },
-  },
+  contentSecurityPolicy: false,
   crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: false,
 }));
 
 const limiter = rateLimit({
@@ -41,16 +35,19 @@ const authLimiter = rateLimit({
   message: 'Muitas tentativas de login, tente novamente em 15 minutos.'
 });
 
-app.use('/api/', limiter);
-
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: '*',
   credentials: true,
-  optionsSuccessStatus: 200
+  optionsSuccessStatus: 200,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 app.use(express.json({ limit: '10kb' }));
-app.use(xss());
+app.use(express.urlencoded({ extended: true }));
+
+app.use('/api/', limiter);
+
 app.use(hpp());
 
 const DATA_DIR = join(__dirname, 'data');
@@ -59,6 +56,7 @@ const ORDERS_FILE = join(DATA_DIR, 'orders.json');
 const COUPONS_FILE = join(DATA_DIR, 'coupons.json');
 const USERS_FILE = join(DATA_DIR, 'users.json');
 const PASSWORD_RESETS_FILE = join(DATA_DIR, 'password_resets.json');
+const CARTS_FILE = join(DATA_DIR, 'carts.json');
 async function ensureDataDir() {
   try {
     await fs.access(DATA_DIR);
@@ -166,18 +164,27 @@ app.get('/api/orders/:id', async (req, res) => {
 });
 app.post('/api/orders', async (req, res) => {
   try {
+    console.log('📦 Recebendo pedido');
+    
+    let items = req.body.items;
+    if (!Array.isArray(items)) {
+      items = Object.values(items);
+    }
+    
     const orders = await readJSON(ORDERS_FILE, []);
     const products = await readJSON(PRODUCTS_FILE, []);
     
     const newOrder = {
       id: orders.length > 0 ? Math.max(...orders.map(o => o.id)) + 1 : 1,
       ...req.body,
+      items: items,
       status: 'pending',
       createdAt: new Date().toISOString()
     };
     
-    // Atualizar estoque dos produtos
-    for (const item of req.body.items) {
+    console.log('✅ Pedido ID:', newOrder.id);
+    
+    for (const item of items) {
       const productIndex = products.findIndex(p => p.id === item.productId);
       if (productIndex !== -1) {
         products[productIndex].stock = Math.max(0, products[productIndex].stock - item.quantity);
@@ -188,7 +195,6 @@ app.post('/api/orders', async (req, res) => {
     orders.push(newOrder);
     await writeJSON(ORDERS_FILE, orders);
 
-    // Se um cupom foi usado, incrementar o contador e desativar se atingir o limite
     if (req.body.coupon) {
       const coupons = await readJSON(COUPONS_FILE, []);
       const couponIndex = coupons.findIndex(c => c.code === req.body.coupon);
@@ -196,7 +202,6 @@ app.post('/api/orders', async (req, res) => {
       if (couponIndex !== -1) {
         coupons[couponIndex].usedCount = (coupons[couponIndex].usedCount || 0) + 1;
         
-        // Desativar cupom se atingiu o limite
         if (coupons[couponIndex].usageLimit && 
             coupons[couponIndex].usedCount >= coupons[couponIndex].usageLimit) {
           coupons[couponIndex].active = false;
@@ -206,9 +211,11 @@ app.post('/api/orders', async (req, res) => {
       }
     }
 
+    console.log('✅ Salvo com sucesso');
     res.status(201).json(newOrder);
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao criar pedido' });
+    console.error('❌ Erro:', error.message);
+    res.status(500).json({ error: 'Erro ao criar pedido', details: error.message });
   }
 });
 app.put('/api/orders/:id', async (req, res) => {
@@ -298,6 +305,50 @@ app.delete('/api/coupons/:id', async (req, res) => {
     res.json({ message: 'Cupom deletado com sucesso' });
   } catch (error) {
     res.status(500).json({ error: 'Erro ao deletar cupom' });
+  }
+});
+
+app.get('/api/cart/:userId', async (req, res) => {
+  try {
+    const carts = await readJSON(CARTS_FILE, []);
+    const userCart = carts.find(c => c.userId === parseInt(req.params.userId));
+    res.json(userCart?.items || []);
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao buscar carrinho' });
+  }
+});
+
+app.post('/api/cart/:userId', async (req, res) => {
+  try {
+    const carts = await readJSON(CARTS_FILE, []);
+    const cartIndex = carts.findIndex(c => c.userId === parseInt(req.params.userId));
+    
+    if (cartIndex === -1) {
+      carts.push({
+        userId: parseInt(req.params.userId),
+        items: req.body.items,
+        updatedAt: new Date().toISOString()
+      });
+    } else {
+      carts[cartIndex].items = req.body.items;
+      carts[cartIndex].updatedAt = new Date().toISOString();
+    }
+    
+    await writeJSON(CARTS_FILE, carts);
+    res.json({ message: 'Carrinho atualizado com sucesso' });
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao atualizar carrinho' });
+  }
+});
+
+app.delete('/api/cart/:userId', async (req, res) => {
+  try {
+    const carts = await readJSON(CARTS_FILE, []);
+    const filteredCarts = carts.filter(c => c.userId !== parseInt(req.params.userId));
+    await writeJSON(CARTS_FILE, filteredCarts);
+    res.json({ message: 'Carrinho limpo com sucesso' });
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao limpar carrinho' });
   }
 });
 

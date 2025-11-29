@@ -16,5 +16,14 @@
     "role": "customer",
     "phone": "(11) 99999-9999",
     "createdAt": "2025-11-27T10:00:00.000Z"
+  },
+  {
+    "id": 3,
+    "name": "Kauã Nogueira da Silva Goulart",
+    "email": "kauagoulart05@gmail.com",
+    "password": "$2b$10$lwxFbLNXkTZnIo3odz1JWubeIiHC0i0LRZtm3vzxp3q0mU.MNL/Ca",
+    "phone": "(24) 98120-7832",
+    "role": "customer",
+    "createdAt": "2025-11-29T13:18:53.831Z"
   }
 ]

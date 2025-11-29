@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import './Checkout.css';
 
 const Checkout = () => {
   const navigate = useNavigate();
   const { cart, getCartTotal, clearCart } = useCart();
+  const { user, isAuthenticated } = useAuth();
   const [loading, setLoading] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -22,6 +24,22 @@ const Checkout = () => {
     zipCode: '',
     paymentMethod: 'credit-card'
   });
+
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      navigate('/login');
+      return;
+    }
+    
+    if (user) {
+      setFormData(prev => ({
+        ...prev,
+        name: user.name || '',
+        email: user.email || '',
+        phone: user.phone || ''
+      }));
+    }
+  }, [user, isAuthenticated]);
 
   const AVAILABLE_COUPONS = {
     'VASS10': { discount: 10, type: 'percentage', description: '10% de desconto' },
@@ -86,7 +104,12 @@ const Checkout = () => {
     setLoading(true);
     try {
       const order = {
-        customer: formData,
+        userId: user.id,
+        customer: {
+          ...formData,
+          name: user.name,
+          email: user.email
+        },
         items: cart.map(item => ({
           productId: item.id,
           name: item.name,
@@ -99,12 +122,17 @@ const Checkout = () => {
         total: getFinalTotal(),
         paymentMethod: formData.paymentMethod
       };
-      await api.createOrder(order);
+      
+      console.log('Enviando pedido:', order);
+      const response = await api.createOrder(order);
+      console.log('Resposta do servidor:', response);
+      
       clearCart();
       navigate('/order-success');
     } catch (error) {
-      console.error('Erro ao finalizar pedido:', error);
-      alert('Erro ao processar pedido. Tente novamente.');
+      console.error('Erro detalhado:', error);
+      const errorMessage = error.message || 'Erro ao processar pedido. Tente novamente.';
+      alert(errorMessage);
     } finally {
       setLoading(false);
     }

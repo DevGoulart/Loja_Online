@@ -56,6 +56,15 @@ const Header = () => {
                     <span className="user-email">{user.email}</span>
                     {isAdmin() && <span className="admin-badge">Administrador</span>}
                   </div>
+                  {!isAdmin() && (
+                    <Link 
+                      to="/my-orders" 
+                      className="dropdown-link"
+                      onClick={() => setShowUserMenu(false)}
+                    >
+                      📦 Meus Pedidos
+                    </Link>
+                  )}
                   <button 
                     className="logout-button"
                     onClick={() => {

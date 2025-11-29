@@ -1,9 +1,11 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import './OrderSuccess.css';
 
 const OrderSuccess = () => {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   return (
     <div className="order-success-page">
@@ -21,9 +23,11 @@ const OrderSuccess = () => {
           <button className="primary-btn" onClick={() => navigate('/')}>
             Continuar Comprando
           </button>
-          <button className="secondary-btn" onClick={() => navigate('/admin')}>
-            Ver Meus Pedidos
-          </button>
+          {isAuthenticated() && (
+            <button className="secondary-btn" onClick={() => navigate('/my-orders')}>
+              Ver Meus Pedidos
+            </button>
+          )}
         </div>
       </div>
     </div>
