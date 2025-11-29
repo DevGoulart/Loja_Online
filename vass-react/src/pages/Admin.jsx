@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import Modal from '../components/Modal';
 import './Admin.css';
 
 const Admin = () => {
@@ -11,11 +12,13 @@ const Admin = () => {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [coupons, setCoupons] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showProductForm, setShowProductForm] = useState(false);
   const [showCouponForm, setShowCouponForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingCoupon, setEditingCoupon] = useState(null);
+  const [confirmModal, setConfirmModal] = useState({ isOpen: false, title: '', message: '', onConfirm: null });
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -55,6 +58,8 @@ const Admin = () => {
       } else if (activeTab === 'coupons') {
         const data = await api.getCoupons();
         setCoupons(data || []);
+      } else if (activeTab === 'reviews') {
+        loadAllReviews();
       }
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
@@ -63,6 +68,29 @@ const Admin = () => {
       setLoading(false);
     }
   };
+
+  const loadAllReviews = async () => {
+    try {
+      const allProducts = await api.getProducts();
+      const allReviews = [];
+      
+      allProducts.forEach(product => {
+        const productReviews = JSON.parse(localStorage.getItem(`reviews_${product.id}`) || '[]');
+        productReviews.forEach(review => {
+          allReviews.push({
+            ...review,
+            productId: product.id,
+            productName: product.name
+          });
+        });
+      });
+      
+      setReviews(allReviews.sort((a, b) => new Date(b.date) - new Date(a.date)));
+    } catch (error) {
+      console.error('Erro ao carregar avaliações:', error);
+    }
+  };
+
   const handleFormChange = (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     setFormData({
@@ -118,16 +146,23 @@ const Admin = () => {
     setShowProductForm(true);
   };
   const handleDeleteProduct = async (id) => {
-    if (!window.confirm('Tem certeza que deseja deletar este produto?')) return;
-    
-    try {
-      await api.deleteProduct(id);
-      loadData();
-    } catch (error) {
-      console.error('Erro ao deletar produto:', error);
-      alert('Erro ao deletar produto');
-    }
+    setConfirmModal({
+      isOpen: true,
+      title: '⚠️ Confirmar Exclusão',
+      message: 'Tem certeza que deseja deletar este produto? Esta ação não pode ser desfeita.',
+      onConfirm: async () => {
+        try {
+          await api.deleteProduct(id);
+          loadData();
+          setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null });
+        } catch (error) {
+          console.error('Erro ao deletar produto:', error);
+          alert('Erro ao deletar produto');
+        }
+      }
+    });
   };
+  
   const handleUpdateOrderStatus = async (orderId, newStatus) => {
     try {
       await api.updateOrder(orderId, { status: newStatus });
@@ -136,6 +171,44 @@ const Admin = () => {
       console.error('Erro ao atualizar status:', error);
       alert('Erro ao atualizar status do pedido');
     }
+  };
+
+  const handleDeleteOrder = async (orderId) => {
+    setConfirmModal({
+      isOpen: true,
+      title: '⚠️ Confirmar Exclusão',
+      message: 'Tem certeza que deseja deletar este pedido? Esta ação não pode ser desfeita.',
+      onConfirm: async () => {
+        try {
+          await api.deleteOrder(orderId);
+          loadData();
+          setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null });
+        } catch (error) {
+          console.error('Erro ao deletar pedido:', error);
+          alert('Erro ao deletar pedido');
+        }
+      }
+    });
+  };
+
+  const handleDeleteReview = async (productId, reviewId) => {
+    setConfirmModal({
+      isOpen: true,
+      title: '⚠️ Confirmar Exclusão',
+      message: 'Tem certeza que deseja deletar esta avaliação?',
+      onConfirm: async () => {
+        try {
+          const reviews = JSON.parse(localStorage.getItem(`reviews_${productId}`) || '[]');
+          const updatedReviews = reviews.filter(review => review.id !== reviewId);
+          localStorage.setItem(`reviews_${productId}`, JSON.stringify(updatedReviews));
+          setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null });
+          loadData();
+        } catch (error) {
+          console.error('Erro ao deletar avaliação:', error);
+          alert('Erro ao deletar avaliação');
+        }
+      }
+    });
   };
 
   const handleCouponFormChange = (e) => {
@@ -214,15 +287,21 @@ const Admin = () => {
   };
 
   const handleDeleteCoupon = async (id) => {
-    if (!window.confirm('Tem certeza que deseja deletar este cupom?')) return;
-    
-    try {
-      await api.deleteCoupon(id);
-      loadData();
-    } catch (error) {
-      console.error('Erro ao deletar cupom:', error);
-      alert('Erro ao deletar cupom');
-    }
+    setConfirmModal({
+      isOpen: true,
+      title: '⚠️ Confirmar Exclusão',
+      message: 'Tem certeza que deseja deletar este cupom?',
+      onConfirm: async () => {
+        try {
+          await api.deleteCoupon(id);
+          loadData();
+          setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null });
+        } catch (error) {
+          console.error('Erro ao deletar cupom:', error);
+          alert('Erro ao deletar cupom');
+        }
+      }
+    });
   };
 
   const handleToggleCouponStatus = async (id, currentStatus) => {
@@ -271,6 +350,12 @@ const Admin = () => {
             onClick={() => setActiveTab('coupons')}
           >
             🎟️ Cupons
+          </button>
+          <button
+            className={`tab-btn ${activeTab === 'reviews' ? 'active' : ''}`}
+            onClick={() => setActiveTab('reviews')}
+          >
+            ⭐ Avaliações
           </button>
         </div>
         {activeTab === 'products' && (
@@ -520,9 +605,19 @@ const Admin = () => {
                     </div>
                     <div className="order-footer">
                       <span className="payment-method">💳 {order.paymentMethod}</span>
-                      <span className="order-total">
-                        <strong>Total: R$ {order.total.toFixed(2)}</strong>
-                      </span>
+                      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                        <span className="order-total">
+                          <strong>Total: R$ {order.total.toFixed(2)}</strong>
+                        </span>
+                        <button 
+                          className="delete-btn" 
+                          onClick={() => handleDeleteOrder(order.id)}
+                          style={{ padding: '0.5rem 1rem' }}
+                          title="Deletar pedido"
+                        >
+                          🗑️ Deletar
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -745,7 +840,95 @@ const Admin = () => {
             )}
           </div>
         )}
+
+        {activeTab === 'reviews' && (
+          <div className="admin-content">
+            <div className="content-header">
+              <h2>Gerenciar Avaliações</h2>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                Total de avaliações: {reviews.length}
+              </p>
+            </div>
+            {loading ? (
+              <div className="loading">Carregando...</div>
+            ) : reviews.length === 0 ? (
+              <div className="empty-state">Nenhuma avaliação encontrada</div>
+            ) : (
+              <div className="table-container">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Produto</th>
+                      <th>Autor</th>
+                      <th>Avaliação</th>
+                      <th>Comentário</th>
+                      <th>Data</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reviews.map((review) => (
+                      <tr key={`${review.productId}-${review.id}`}>
+                        <td>
+                          <strong>{review.productName}</strong>
+                          <br />
+                          <small style={{ color: 'var(--text-secondary)' }}>
+                            ID: {review.productId}
+                          </small>
+                        </td>
+                        <td>{review.author}</td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '0.25rem' }}>
+                            {Array.from({ length: 5 }, (_, i) => (
+                              <span key={i} style={{ color: i < review.rating ? '#fbbf24' : '#cbd5e0' }}>
+                                ★
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td>
+                          <div style={{ maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {review.comment}
+                          </div>
+                        </td>
+                        <td>
+                          {new Date(review.date).toLocaleDateString('pt-BR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </td>
+                        <td>
+                          <button
+                            className="delete-btn"
+                            onClick={() => {
+                              handleDeleteReview(review.productId, review.id);
+                              loadData();
+                            }}
+                            title="Deletar avaliação"
+                          >
+                            🗑️
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
       </div>
+
+      <Modal
+        isOpen={confirmModal.isOpen}
+        onClose={() => setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null })}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        onConfirm={confirmModal.onConfirm}
+      />
     </div>
   );
 };

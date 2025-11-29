@@ -141,6 +141,11 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('adminAuth');
   };
 
+  const updateUser = (updatedUser) => {
+    setUser(updatedUser);
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+  };
+
   const isAdmin = () => {
     return user?.role === 'admin';
   };
@@ -157,6 +162,7 @@ export const AuthProvider = ({ children }) => {
     verifyResetCode,
     resetPassword,
     logout,
+    updateUser,
     isAdmin,
     isAuthenticated,
     loading

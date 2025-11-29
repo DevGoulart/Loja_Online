@@ -49,10 +49,34 @@ const Checkout = () => {
   };
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+    
+    if (name === 'phone') {
+      // Remove tudo que não é número
+      const numbers = value.replace(/\D/g, '');
+      
+      // Aplica a máscara (XX) XXXXX-XXXX
+      let formatted = numbers;
+      if (numbers.length > 0) {
+        formatted = '(' + numbers.substring(0, 2);
+      }
+      if (numbers.length > 2) {
+        formatted += ') ' + numbers.substring(2, 7);
+      }
+      if (numbers.length > 7) {
+        formatted += '-' + numbers.substring(7, 11);
+      }
+      
+      setFormData({
+        ...formData,
+        [name]: formatted
+      });
+    } else {
+      setFormData({
+        ...formData,
+        [name]: value
+      });
+    }
   };
 
   const handleApplyCoupon = async () => {
@@ -181,6 +205,8 @@ const Checkout = () => {
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
+                    placeholder="(00) 00000-0000"
+                    maxLength="15"
                     required
                   />
                 </div>

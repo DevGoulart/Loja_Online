@@ -106,6 +106,16 @@ export const api = {
     return response.json();
   },
 
+  deleteOrder: async (id) => {
+    const sanitizedId = parseInt(id);
+    if (isNaN(sanitizedId)) throw new Error('ID inválido');
+    const response = await fetchWithTimeout(`${API_URL}/orders/${sanitizedId}`, {
+      method: 'DELETE'
+    });
+    if (!response.ok) throw new Error('Erro ao deletar pedido');
+    return response.json();
+  },
+
   getCoupons: async () => {
     const response = await fetchWithTimeout(`${API_URL}/coupons`);
     if (!response.ok) throw new Error('Erro ao buscar cupons');

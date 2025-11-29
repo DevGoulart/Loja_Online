@@ -20,18 +20,8 @@ const Header = () => {
         </Link>
         <nav className="nav">
           <Link to="/" className="nav-link">Início</Link>
-          <button 
-            className="theme-toggle"
-            onClick={toggleTheme}
-            title={theme === 'light' ? 'Ativar tema escuro' : 'Ativar tema claro'}
-          >
-            {theme === 'light' ? '🌙' : '☀️'}
-          </button>
-          {isAdmin() && (
-            <Link to="/admin" className="nav-link admin-link">
-              ⚙️ Admin
-            </Link>
-          )}
+          <Link to="/about" className="nav-link">Sobre</Link>
+          <Link to="/help" className="nav-link">Ajuda</Link>
           <Link to="/cart" className="nav-link cart-link">
             <span className="cart-icon">🛒</span>
             {getCartCount() > 0 && (
@@ -45,7 +35,11 @@ const Header = () => {
                 className="user-button"
                 onClick={() => setShowUserMenu(!showUserMenu)}
               >
-                <span className="user-avatar">👤</span>
+                {user.profileImage ? (
+                  <img src={user.profileImage} alt="Perfil" className="user-avatar-image" />
+                ) : (
+                  <span className="user-avatar">👤</span>
+                )}
                 <span className="user-name">{user.name}</span>
                 <span className="dropdown-arrow">▼</span>
               </button>
@@ -56,6 +50,28 @@ const Header = () => {
                     <span className="user-email">{user.email}</span>
                     {isAdmin() && <span className="admin-badge">Administrador</span>}
                   </div>
+                  <Link 
+                    to="/profile" 
+                    className="dropdown-link"
+                    onClick={() => setShowUserMenu(false)}
+                  >
+                    ⚙️ Meu Perfil
+                  </Link>
+                  <button 
+                    className="dropdown-link theme-toggle-dropdown"
+                    onClick={toggleTheme}
+                  >
+                    {theme === 'light' ? '🌙' : '☀️'} {theme === 'light' ? 'Modo Escuro' : 'Modo Claro'}
+                  </button>
+                  {isAdmin() && (
+                    <Link 
+                      to="/admin" 
+                      className="dropdown-link"
+                      onClick={() => setShowUserMenu(false)}
+                    >
+                      ⚙️ Painel Admin
+                    </Link>
+                  )}
                   {!isAdmin() && (
                     <Link 
                       to="/my-orders" 

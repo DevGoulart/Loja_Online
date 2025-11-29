@@ -42,9 +42,10 @@ const Footer = () => {
           <ul className="footer-list">
             <li><a href="/">Início</a></li>
             <li><a href="/cart">Carrinho</a></li>
-            <li><a href="#">Sobre Nós</a></li>
-            <li><a href="#">Política de Privacidade</a></li>
-            <li><a href="#">Termos de Uso</a></li>
+            <li><a href="/about">Sobre Nós</a></li>
+            <li><a href="/help">Ajuda/FAQ</a></li>
+            <li><a href="/privacy-policy">Política de Privacidade</a></li>
+            <li><a href="/terms-of-service">Termos de Uso</a></li>
           </ul>
         </div>
 

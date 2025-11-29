@@ -9,7 +9,8 @@ const Register = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    phone: ''
+    phone: '',
+    acceptedTerms: false
   });
   const [errors, setErrors] = useState({});
   const { register, loading } = useAuth();
@@ -43,6 +44,10 @@ const Register = () => {
 
     if (formData.phone && !/^\(\d{2}\)\s\d{4,5}-\d{4}$/.test(formData.phone)) {
       newErrors.phone = 'Formato: (11) 99999-9999';
+    }
+
+    if (!formData.acceptedTerms) {
+      newErrors.acceptedTerms = 'Você deve aceitar os Termos de Uso e Política de Privacidade';
     }
 
     return newErrors;
@@ -196,6 +201,27 @@ const Register = () => {
               {errors.general}
             </div>
           )}
+
+          <div className="form-group full-width checkbox-group">
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                name="acceptedTerms"
+                checked={formData.acceptedTerms}
+                onChange={(e) => {
+                  setFormData(prev => ({ ...prev, acceptedTerms: e.target.checked }));
+                  if (errors.acceptedTerms) {
+                    setErrors(prev => ({ ...prev, acceptedTerms: '' }));
+                  }
+                }}
+                className={errors.acceptedTerms ? 'error' : ''}
+              />
+              <span>
+                Eu li e aceito os <a href="/terms-of-service" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>
+              </span>
+            </label>
+            {errors.acceptedTerms && <span className="error-text">{errors.acceptedTerms}</span>}
+          </div>
 
           <button 
             type="submit" 

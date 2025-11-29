@@ -43,8 +43,8 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 app.use('/api/', limiter);
 
@@ -235,6 +235,22 @@ app.put('/api/orders/:id', async (req, res) => {
     res.json(orders[index]);
   } catch (error) {
     res.status(500).json({ error: 'Erro ao atualizar pedido' });
+  }
+});
+
+app.delete('/api/orders/:id', async (req, res) => {
+  try {
+    const orders = await readJSON(ORDERS_FILE, []);
+    const filteredOrders = orders.filter(o => o.id !== parseInt(req.params.id));
+    
+    if (orders.length === filteredOrders.length) {
+      return res.status(404).json({ error: 'Pedido não encontrado' });
+    }
+    
+    await writeJSON(ORDERS_FILE, filteredOrders);
+    res.json({ message: 'Pedido deletado com sucesso' });
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao deletar pedido' });
   }
 });
 
@@ -562,6 +578,90 @@ app.post('/api/auth/reset-password', async (req, res) => {
   } catch (error) {
     console.error('Erro ao redefinir senha:', error);
     res.status(500).json({ error: 'Erro ao redefinir senha' });
+  }
+});
+
+// Atualizar dados do usuário
+app.put('/api/users/update', async (req, res) => {
+  try {
+    const { userId, ...updateData } = req.body;
+    
+    if (!userId) {
+      return res.status(400).json({ error: 'ID do usuário é obrigatório' });
+    }
+    
+    const users = await readJSON(USERS_FILE, []);
+    const userIndex = users.findIndex(u => u.id === parseInt(userId));
+    
+    if (userIndex === -1) {
+      return res.status(404).json({ error: 'Usuário não encontrado' });
+    }
+    
+    // Se estiver atualizando email, verificar se já existe
+    if (updateData.email && updateData.email !== users[userIndex].email) {
+      const emailExists = users.some(u => u.email.toLowerCase() === updateData.email.toLowerCase() && u.id !== parseInt(userId));
+      if (emailExists) {
+        return res.status(400).json({ error: 'Este email já está em uso' });
+      }
+    }
+    
+    // Atualizar dados do usuário (sem alterar senha)
+    users[userIndex] = {
+      ...users[userIndex],
+      ...updateData,
+      id: users[userIndex].id,
+      password: users[userIndex].password, // Manter senha original
+      updatedAt: new Date().toISOString()
+    };
+    
+    await writeJSON(USERS_FILE, users);
+    
+    const { password: _, ...userWithoutPassword } = users[userIndex];
+    res.json({ success: true, user: userWithoutPassword });
+  } catch (error) {
+    console.error('Erro ao atualizar usuário:', error);
+    res.status(500).json({ error: 'Erro ao atualizar dados do usuário' });
+  }
+});
+
+// Alterar senha do usuário
+app.post('/api/users/change-password', async (req, res) => {
+  try {
+    const { userId, currentPassword, newPassword } = req.body;
+    
+    if (!userId || !currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Todos os campos são obrigatórios' });
+    }
+    
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'A nova senha deve ter pelo menos 6 caracteres' });
+    }
+    
+    const users = await readJSON(USERS_FILE, []);
+    const userIndex = users.findIndex(u => u.id === parseInt(userId));
+    
+    if (userIndex === -1) {
+      return res.status(404).json({ error: 'Usuário não encontrado' });
+    }
+    
+    // Verificar senha atual
+    const validPassword = await bcrypt.compare(currentPassword, users[userIndex].password);
+    
+    if (!validPassword) {
+      return res.status(401).json({ error: 'Senha atual incorreta' });
+    }
+    
+    // Hash da nova senha
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    users[userIndex].password = hashedPassword;
+    users[userIndex].updatedAt = new Date().toISOString();
+    
+    await writeJSON(USERS_FILE, users);
+    
+    res.json({ success: true, message: 'Senha alterada com sucesso' });
+  } catch (error) {
+    console.error('Erro ao alterar senha:', error);
+    res.status(500).json({ error: 'Erro ao alterar senha' });
   }
 });
 
