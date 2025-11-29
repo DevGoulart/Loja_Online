@@ -195,6 +195,28 @@ const ProductDetail = () => {
     }, 150);
   };
 
+  const getYouTubeEmbedUrl = (url) => {
+    if (!url) return null;
+    
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/,
+      /youtube\.com\/embed\/([^&\s]+)/
+    ];
+    
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match && match[1]) {
+        return `https://www.youtube.com/embed/${match[1]}`;
+      }
+    }
+    
+    return url;
+  };
+
+  const isYouTubeUrl = (url) => {
+    return url && (url.includes('youtube.com') || url.includes('youtu.be'));
+  };
+
   if (loading) {
     return <div className="loading">Carregando...</div>;
   }
@@ -246,17 +268,28 @@ const ProductDetail = () => {
                   alt={product.name} 
                   className={`detail-image ${!isChangingMedia ? 'fade-in' : ''}`} 
                 />
-              ) : (
-                <video 
-                  key={selectedMedia}
-                  src={currentMedia?.url} 
-                  controls 
-                  className={`detail-video ${!isChangingMedia ? 'fade-in' : ''}`}
-                  onPlay={() => handleZoomOut()}
-                >
-                  Seu navegador não suporta vídeos.
-                </video>
-              )}
+              ) : currentMedia?.type === 'video' ? (
+                isYouTubeUrl(currentMedia.url) ? (
+                  <iframe
+                    key={selectedMedia}
+                    src={getYouTubeEmbedUrl(currentMedia.url)}
+                    className={`detail-video ${!isChangingMedia ? 'fade-in' : ''}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    title="Vídeo do produto"
+                  />
+                ) : (
+                  <video 
+                    key={selectedMedia}
+                    src={currentMedia.url} 
+                    controls 
+                    className={`detail-video ${!isChangingMedia ? 'fade-in' : ''}`}
+                    onPlay={() => handleZoomOut()}
+                  >
+                    Seu navegador não suporta vídeos.
+                  </video>
+                )
+              ) : null}
               {showZoom && currentMedia?.type === 'image' && (
                 <div 
                   className={`zoom-lens ${isZoomingOut ? 'zoom-out' : ''}`}
