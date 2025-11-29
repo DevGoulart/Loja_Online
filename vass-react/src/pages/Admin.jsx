@@ -19,11 +19,14 @@ const Admin = () => {
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingCoupon, setEditingCoupon] = useState(null);
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, title: '', message: '', onConfirm: null });
+  const [urlModal, setUrlModal] = useState({ isOpen: false, type: '', title: '', inputValue: '' });
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     price: '',
     image: '',
+    images: [],
+    videos: [],
     category: '',
     stock: '',
     featured: false,
@@ -98,6 +101,61 @@ const Admin = () => {
       [e.target.name]: value
     });
   };
+
+  const handleAddImage = () => {
+    setUrlModal({
+      isOpen: true,
+      type: 'image',
+      title: 'Adicionar Imagem',
+      inputValue: ''
+    });
+  };
+
+  const handleRemoveImage = (index) => {
+    setFormData({
+      ...formData,
+      images: formData.images.filter((_, i) => i !== index)
+    });
+  };
+
+  const handleAddVideo = () => {
+    setUrlModal({
+      isOpen: true,
+      type: 'video',
+      title: 'Adicionar Vídeo',
+      inputValue: ''
+    });
+  };
+
+  const handleRemoveVideo = (index) => {
+    setFormData({
+      ...formData,
+      videos: formData.videos.filter((_, i) => i !== index)
+    });
+  };
+
+  const handleUrlModalConfirm = () => {
+    const url = urlModal.inputValue.trim();
+    
+    if (!url) {
+      alert('Por favor, insira uma URL válida.');
+      return;
+    }
+
+    if (urlModal.type === 'image') {
+      setFormData({
+        ...formData,
+        images: [...(formData.images || []), url]
+      });
+    } else if (urlModal.type === 'video') {
+      setFormData({
+        ...formData,
+        videos: [...(formData.videos || []), url]
+      });
+    }
+
+    setUrlModal({ isOpen: false, type: '', title: '', inputValue: '' });
+  };
   const handleSubmitProduct = async (e) => {
     e.preventDefault();
     
@@ -106,7 +164,9 @@ const Admin = () => {
         ...formData,
         price: parseFloat(formData.price),
         stock: parseInt(formData.stock),
-        discount: parseFloat(formData.discount) || 0
+        discount: parseFloat(formData.discount) || 0,
+        images: Array.isArray(formData.images) ? formData.images : [],
+        videos: Array.isArray(formData.videos) ? formData.videos : []
       };
       if (editingProduct) {
         await api.updateProduct(editingProduct.id, productData);
@@ -120,6 +180,8 @@ const Admin = () => {
         description: '',
         price: '',
         image: '',
+        images: [],
+        videos: [],
         category: '',
         stock: '',
         featured: false,
@@ -133,11 +195,20 @@ const Admin = () => {
   };
   const handleEditProduct = (product) => {
     setEditingProduct(product);
+
+    const ensureArray = (value) => {
+      if (Array.isArray(value)) return value;
+      if (value && typeof value === 'object') return Object.values(value);
+      return [];
+    };
+    
     setFormData({
       name: product.name,
       description: product.description,
       price: product.price,
       image: product.image,
+      images: ensureArray(product.images),
+      videos: ensureArray(product.videos),
       category: product.category,
       stock: product.stock,
       featured: product.featured || false,
@@ -446,7 +517,7 @@ const Admin = () => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>URL da Imagem *</label>
+                      <label>URL da Imagem Principal *</label>
                       <input
                         type="url"
                         name="image"
@@ -456,6 +527,37 @@ const Admin = () => {
                         required
                       />
                     </div>
+                    
+                    <div className="form-group">
+                      <label>Imagens Adicionais</label>
+                      <div className="media-list">
+                        {Array.isArray(formData.images) && formData.images.map((img, index) => (
+                          <div key={index} className="media-item">
+                            <img src={img} alt={`Imagem ${index + 1}`} />
+                            <button type="button" onClick={() => handleRemoveImage(index)}>🗑️</button>
+                          </div>
+                        ))}
+                        <button type="button" className="add-media-btn" onClick={handleAddImage}>
+                          ➕<br/>Imagem
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <div className="form-group">
+                      <label>Vídeos</label>
+                      <div className="media-list">
+                        {Array.isArray(formData.videos) && formData.videos.map((video, index) => (
+                          <div key={index} className="media-item video-item">
+                            <span>🎥 Vídeo {index + 1}</span>
+                            <button type="button" onClick={() => handleRemoveVideo(index)}>🗑️</button>
+                          </div>
+                        ))}
+                        <button type="button" className="add-media-btn" onClick={handleAddVideo}>
+                          ➕<br/>Vídeo
+                        </button>
+                      </div>
+                    </div>
+                    
                     <div className="checkbox-group">
                       <label>
                         <input
@@ -929,6 +1031,37 @@ const Admin = () => {
         message={confirmModal.message}
         onConfirm={confirmModal.onConfirm}
       />
+
+      {urlModal.isOpen && (
+        <div className="url-modal-overlay" onClick={() => setUrlModal({ isOpen: false, type: '', title: '', inputValue: '' })}>
+          <div className="url-modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>{urlModal.title}</h3>
+            <input
+              type="url"
+              placeholder={urlModal.type === 'image' ? 'https://exemplo.com/imagem.jpg' : 'https://www.youtube.com/watch?v=...'}
+              value={urlModal.inputValue}
+              onChange={(e) => setUrlModal({ ...urlModal, inputValue: e.target.value })}
+              autoFocus
+              onKeyPress={(e) => {
+                if (e.key === 'Enter') {
+                  handleUrlModalConfirm();
+                }
+              }}
+            />
+            <div className="url-modal-actions">
+              <button 
+                className="cancel-btn" 
+                onClick={() => setUrlModal({ isOpen: false, type: '', title: '', inputValue: '' })}
+              >
+                Cancelar
+              </button>
+              <button className="save-btn" onClick={handleUrlModalConfirm}>
+                Adicionar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

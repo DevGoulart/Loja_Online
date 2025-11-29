@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import './ForgotPassword.css';
 
 const ForgotPassword = () => {
-  const [step, setStep] = useState(1); // 1: Email, 2: Código, 3: Nova senha
+  const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     email: '',
     code: '',
@@ -14,7 +14,7 @@ const ForgotPassword = () => {
   const [resetToken, setResetToken] = useState('');
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState('');
-  const [devCode, setDevCode] = useState(''); // Para desenvolvimento
+  const [devCode, setDevCode] = useState('');
   
   const { forgotPassword, verifyResetCode, resetPassword, loading } = useAuth();
   const navigate = useNavigate();
@@ -40,7 +40,6 @@ const ForgotPassword = () => {
     if (result.success) {
       setStep(2);
       setSuccessMessage('Código de recuperação enviado para seu email!');
-      // Para desenvolvimento - remover em produção
       if (result.resetCode) {
         setDevCode(result.resetCode);
       }

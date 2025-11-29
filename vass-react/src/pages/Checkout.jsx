@@ -52,10 +52,8 @@ const Checkout = () => {
     const { name, value } = e.target;
     
     if (name === 'phone') {
-      // Remove tudo que não é número
       const numbers = value.replace(/\D/g, '');
       
-      // Aplica a máscara (XX) XXXXX-XXXX
       let formatted = numbers;
       if (numbers.length > 0) {
         formatted = '(' + numbers.substring(0, 2);

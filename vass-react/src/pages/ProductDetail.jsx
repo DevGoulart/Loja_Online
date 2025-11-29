@@ -14,8 +14,11 @@ const ProductDetail = () => {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
+  const [selectedMedia, setSelectedMedia] = useState(0);
   const [showZoom, setShowZoom] = useState(false);
+  const [isZoomingOut, setIsZoomingOut] = useState(false);
   const [zoomPosition, setZoomPosition] = useState({ x: 0, y: 0 });
+  const [isChangingMedia, setIsChangingMedia] = useState(false);
   const [relatedProducts, setRelatedProducts] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [newReview, setNewReview] = useState({ rating: 0, comment: '' });
@@ -29,8 +32,21 @@ const ProductDetail = () => {
   const loadProduct = async () => {
     try {
       const data = await api.getProduct(id);
-      setProduct(data);
-      loadRelatedProducts(data.category);
+      
+      const ensureArray = (value) => {
+        if (Array.isArray(value)) return value;
+        if (value && typeof value === 'object') return Object.values(value);
+        return [];
+      };
+      
+      const processedProduct = {
+        ...data,
+        images: ensureArray(data.images),
+        videos: ensureArray(data.videos)
+      };
+      
+      setProduct(processedProduct);
+      loadRelatedProducts(processedProduct.category);
       loadReviews();
     } catch (error) {
       console.error('Erro ao carregar produto:', error);
@@ -74,7 +90,6 @@ const ProductDetail = () => {
       return;
     }
 
-    // Verificar se o usuário já fez uma avaliação
     const userAlreadyReviewed = reviews.some(review => review.userId === user.id);
     if (userAlreadyReviewed) {
       setModal({
@@ -156,6 +171,30 @@ const ProductDetail = () => {
     setZoomPosition({ x, y });
   };
 
+  const handleZoomIn = () => {
+    setIsZoomingOut(false);
+    setShowZoom(true);
+  };
+
+  const handleZoomOut = () => {
+    setIsZoomingOut(true);
+    setTimeout(() => {
+      setShowZoom(false);
+      setIsZoomingOut(false);
+    }, 200);
+  };
+
+  const handleMediaChange = (index) => {
+    if (index === selectedMedia) return;
+    setIsChangingMedia(true);
+    setTimeout(() => {
+      setSelectedMedia(index);
+      setTimeout(() => {
+        setIsChangingMedia(false);
+      }, 50);
+    }, 150);
+  };
+
   if (loading) {
     return <div className="loading">Carregando...</div>;
   }
@@ -165,6 +204,26 @@ const ProductDetail = () => {
 
   const hasDiscount = product.discount && product.discount > 0;
   const finalPrice = hasDiscount ? product.price * (1 - product.discount / 100) : product.price;
+
+  const productMedia = [];
+  
+  if (product.image) {
+    productMedia.push({ type: 'image', url: product.image });
+  }
+  
+  if (product.images && Array.isArray(product.images)) {
+    product.images.forEach(img => {
+      productMedia.push({ type: 'image', url: img });
+    });
+  }
+  
+  if (product.videos && Array.isArray(product.videos)) {
+    product.videos.forEach(video => {
+      productMedia.push({ type: 'video', url: video });
+    });
+  }
+
+  const currentMedia = productMedia[selectedMedia] || productMedia[0];
 
   return (
     <div className="product-detail">
@@ -176,14 +235,31 @@ const ProductDetail = () => {
           <div className="product-image-section">
             <div 
               className="image-container"
-              onMouseEnter={() => setShowZoom(true)}
-              onMouseLeave={() => setShowZoom(false)}
+              onMouseEnter={() => currentMedia?.type === 'image' && handleZoomIn()}
+              onMouseLeave={() => currentMedia?.type === 'image' && handleZoomOut()}
               onMouseMove={handleMouseMove}
             >
-              <img src={product.image} alt={product.name} className="detail-image" />
-              {showZoom && (
+              {currentMedia?.type === 'image' ? (
+                <img 
+                  key={selectedMedia}
+                  src={currentMedia.url} 
+                  alt={product.name} 
+                  className={`detail-image ${!isChangingMedia ? 'fade-in' : ''}`} 
+                />
+              ) : (
+                <video 
+                  key={selectedMedia}
+                  src={currentMedia?.url} 
+                  controls 
+                  className={`detail-video ${!isChangingMedia ? 'fade-in' : ''}`}
+                  onPlay={() => handleZoomOut()}
+                >
+                  Seu navegador não suporta vídeos.
+                </video>
+              )}
+              {showZoom && currentMedia?.type === 'image' && (
                 <div 
-                  className="zoom-lens"
+                  className={`zoom-lens ${isZoomingOut ? 'zoom-out' : ''}`}
                   style={{
                     left: `${zoomPosition.x}%`,
                     top: `${zoomPosition.y}%`,
@@ -191,11 +267,34 @@ const ProductDetail = () => {
                 />
               )}
             </div>
-            {showZoom && (
+            
+            {/* Thumbnails de mídia */}
+            {productMedia.length > 1 && (
+              <div className="media-thumbnails">
+                {productMedia.map((media, index) => (
+                  <button
+                    key={index}
+                    className={`thumbnail ${selectedMedia === index ? 'active' : ''}`}
+                    onClick={() => handleMediaChange(index)}
+                  >
+                    {media.type === 'image' ? (
+                      <img src={media.url} alt={`${product.name} ${index + 1}`} />
+                    ) : (
+                      <div className="video-thumbnail">
+                        <span className="play-icon">▶</span>
+                        <video src={media.url} />
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            
+            {showZoom && currentMedia?.type === 'image' && (
               <div 
-                className="zoom-result"
+                className={`zoom-result ${isZoomingOut ? 'zoom-out' : ''}`}
                 style={{
-                  backgroundImage: `url(${product.image})`,
+                  backgroundImage: `url(${currentMedia.url})`,
                   backgroundPosition: `${zoomPosition.x}% ${zoomPosition.y}%`,
                 }}
               />

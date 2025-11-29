@@ -10,7 +10,6 @@ const Profile = () => {
   const [modalConfig, setModalConfig] = useState({});
   const [loading, setLoading] = useState(false);
 
-  // Dados pessoais
   const [personalData, setPersonalData] = useState({
     name: '',
     email: '',
@@ -19,7 +18,6 @@ const Profile = () => {
     birthdate: ''
   });
 
-  // Endereço
   const [addressData, setAddressData] = useState({
     cep: '',
     street: '',
@@ -30,18 +28,15 @@ const Profile = () => {
     state: ''
   });
 
-  // Senha
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
     newPassword: '',
     confirmPassword: ''
   });
 
-  // Foto de perfil
   const [profileImage, setProfileImage] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
 
-  // Método de pagamento
   const [paymentMethod, setPaymentMethod] = useState({
     type: 'credit',
     cardNumber: '',

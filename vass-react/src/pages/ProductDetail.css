@@ -52,7 +52,96 @@
   border-radius: 12px;
   object-fit: cover;
   display: block;
-  transition: opacity 0.3s ease;
+  opacity: 0;
+}
+
+.detail-image.fade-in {
+  animation: fadeInMedia 0.4s ease forwards;
+}
+
+.detail-video {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  display: block;
+  background: #000;
+  opacity: 0;
+}
+
+.detail-video.fade-in {
+  animation: fadeInMedia 0.4s ease forwards;
+}
+
+@keyframes fadeInMedia {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.media-thumbnails {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.thumbnail {
+  width: 80px;
+  height: 80px;
+  border: 3px solid var(--border-color);
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  background: var(--bg-secondary);
+  padding: 0;
+  position: relative;
+}
+
+.thumbnail img,
+.thumbnail video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.thumbnail:hover {
+  border-color: #667eea;
+  transform: scale(1.05);
+}
+
+.thumbnail.active {
+  border-color: #667eea;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+}
+
+.video-thumbnail {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-thumbnail video {
+  opacity: 0.6;
+}
+
+.play-icon {
+  position: absolute;
+  font-size: 24px;
+  color: white;
+  z-index: 2;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  pointer-events: none;
 }
 
 .image-container:hover .detail-image {
@@ -71,6 +160,11 @@
   backdrop-filter: blur(2px);
   z-index: 10;
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+  animation: lensIn 0.2s ease;
+}
+
+.zoom-lens.zoom-out {
+  animation: lensOut 0.2s ease;
 }
 
 .zoom-result {
@@ -89,6 +183,32 @@
   animation: zoomIn 0.2s ease;
 }
 
+.zoom-result.zoom-out {
+  animation: zoomOut 0.2s ease;
+}
+
+@keyframes lensIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes lensOut {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+}
+
 @keyframes zoomIn {
   from {
     opacity: 0;
@@ -97,6 +217,17 @@
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes zoomOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.9);
   }
 }
 
