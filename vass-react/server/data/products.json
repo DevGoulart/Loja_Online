@@ -11,8 +11,12 @@
     "discount": 15,
     "createdAt": "2025-11-27T10:00:00.000Z",
     "updatedAt": "2025-11-29T18:53:04.817Z",
-    "images": ["https://files.catbox.moe/mqbdb3.png"],
-    "videos": ["https://www.youtube.com/watch?v=3sUO-9nRYyA"]
+    "images": [
+      "https://files.catbox.moe/mqbdb3.png"
+    ],
+    "videos": [
+      "https://www.youtube.com/watch?v=3sUO-9nRYyA"
+    ]
   },
   {
     "id": 2,
