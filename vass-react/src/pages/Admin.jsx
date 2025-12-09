@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { LoadingState, ErrorState } from '../components/ui';
 import Modal from '../components/Modal';
 import './Admin.css';
 
@@ -14,6 +15,7 @@ const Admin = () => {
   const [coupons, setCoupons] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [showProductForm, setShowProductForm] = useState(false);
   const [showCouponForm, setShowCouponForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
@@ -49,6 +51,7 @@ const Admin = () => {
 
   const loadData = async () => {
     setLoading(true);
+    setError(null);
     try {
       if (activeTab === 'products') {
         const data = await api.getProducts();
@@ -65,7 +68,7 @@ const Admin = () => {
       }
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
-      alert('Erro ao carregar dados: ' + error.message);
+      setError(error);
     } finally {
       setLoading(false);
     }
@@ -594,7 +597,13 @@ const Admin = () => {
               </div>
             )}
             {loading ? (
-              <div className="loading">Carregando...</div>
+              <LoadingState message="Carregando dados..." />
+            ) : error ? (
+              <ErrorState 
+                error={error} 
+                onRetry={loadData}
+                title="Erro ao carregar dados"
+              />
             ) : (
               <div className="products-table">
                 <table>
@@ -657,9 +666,19 @@ const Admin = () => {
               <h2>Pedidos Recentes</h2>
             </div>
             {loading ? (
-              <div className="loading">Carregando...</div>
+              <LoadingState message="Carregando pedidos..." />
+            ) : error ? (
+              <ErrorState 
+                error={error} 
+                onRetry={loadData}
+                title="Erro ao carregar pedidos"
+              />
             ) : orders.length === 0 ? (
-              <div className="empty-state">Nenhum pedido encontrado</div>
+              <EmptyState 
+                icon="📋"
+                title="Nenhum pedido encontrado"
+                message="Ainda não há pedidos registrados."
+              />
             ) : (
               <div className="orders-list">
                 {orders.map(order => (
@@ -856,7 +875,13 @@ const Admin = () => {
             )}
 
             {loading ? (
-              <div className="loading">Carregando...</div>
+              <LoadingState message="Carregando cupons..." />
+            ) : error ? (
+              <ErrorState 
+                error={error} 
+                onRetry={loadData}
+                title="Erro ao carregar cupons"
+              />
             ) : (
               <div className="coupons-table">
                 <table>
@@ -951,9 +976,19 @@ const Admin = () => {
               </p>
             </div>
             {loading ? (
-              <div className="loading">Carregando...</div>
+              <LoadingState message="Carregando avaliações..." />
+            ) : error ? (
+              <ErrorState 
+                error={error} 
+                onRetry={loadData}
+                title="Erro ao carregar avaliações"
+              />
             ) : reviews.length === 0 ? (
-              <div className="empty-state">Nenhuma avaliação encontrada</div>
+              <EmptyState 
+                icon="⭐"
+                title="Nenhuma avaliação encontrada"
+                message="Ainda não há avaliações registradas."
+              />
             ) : (
               <div className="table-container">
                 <table className="admin-table">

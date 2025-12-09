@@ -1,22 +1,26 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
+import { EmptyState, Button } from '../components/ui';
 import './Cart.css';
 
 const Cart = () => {
   const navigate = useNavigate();
   const { cart, removeFromCart, updateQuantity, getCartTotal, clearCart } = useCart();
-  if (cart.length === 0) {
+  
+  if (!cart || cart.length === 0) {
     return (
       <div className="empty-cart">
-        <div className="empty-cart-content">
-          <span className="empty-icon">🛒</span>
-          <h2>Seu carrinho está vazio</h2>
-          <p>Adicione produtos para começar suas compras</p>
-          <button className="continue-shopping" onClick={() => navigate('/')}>
-            Continuar Comprando
-          </button>
-        </div>
+        <EmptyState 
+          icon="🛒"
+          title="Seu carrinho está vazio"
+          message="Adicione produtos para começar suas compras"
+          action={
+            <Button variant="primary" onClick={() => navigate('/')}>
+              Continuar Comprando
+            </Button>
+          }
+        />
       </div>
     );
   }

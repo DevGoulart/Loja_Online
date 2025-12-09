@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { userService } from '../services/userService';
 import Modal from '../components/Modal';
 import './Profile.css';
 
@@ -96,28 +97,12 @@ const Profile = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3001/api/users/update', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: user.id,
-          ...personalData
-        }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        updateUser(data.user);
-        showSuccessModal('Dados pessoais atualizados com sucesso!');
-      } else {
-        showErrorModal(data.message || 'Erro ao atualizar dados pessoais.');
-      }
-    } catch (_error) {
-      console.error(_error);
-      showErrorModal('Erro ao conectar com o servidor.');
+      const data = await userService.updateUser(user.id, personalData);
+      updateUser(data.user);
+      showSuccessModal('Dados pessoais atualizados com sucesso!');
+    } catch (error) {
+      console.error(error);
+      showErrorModal(error.message || 'Erro ao atualizar dados pessoais.');
     } finally {
       setLoading(false);
     }
@@ -128,28 +113,12 @@ const Profile = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3001/api/users/update', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: user.id,
-          address: addressData
-        }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        updateUser(data.user);
-        showSuccessModal('Endereço atualizado com sucesso!');
-      } else {
-        showErrorModal(data.message || 'Erro ao atualizar endereço.');
-      }
-    } catch (_error) {
-      console.error(_error);
-      showErrorModal('Erro ao conectar com o servidor.');
+      const data = await userService.updateUser(user.id, { address: addressData });
+      updateUser(data.user);
+      showSuccessModal('Endereço atualizado com sucesso!');
+    } catch (error) {
+      console.error(error);
+      showErrorModal(error.message || 'Erro ao atualizar endereço.');
     } finally {
       setLoading(false);
     }
@@ -171,26 +140,13 @@ const Profile = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3001/api/users/change-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: user.id,
-          currentPassword: passwordData.currentPassword,
-          newPassword: passwordData.newPassword
-        }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-        showSuccessModal('Senha alterada com sucesso!');
-      } else {
-        showErrorModal(data.message || 'Erro ao alterar senha.');
-      }
+      await userService.changePassword(
+        user.id,
+        passwordData.currentPassword,
+        passwordData.newPassword
+      );
+      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      showSuccessModal('Senha alterada com sucesso!');
     } catch (_error) {
       console.error(_error);
       showErrorModal('Erro ao conectar com o servidor.');
@@ -248,28 +204,12 @@ const Profile = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3001/api/users/update', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: user.id,
-          profileImage: previewImage
-        }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        updateUser(data.user);
-        showSuccessModal('Foto de perfil atualizada com sucesso!');
-      } else {
-        showErrorModal(data.error || 'Erro ao atualizar foto de perfil.');
-      }
-    } catch (_error) {
-      console.error(_error);
-      showErrorModal('Erro ao conectar com o servidor.');
+      const data = await userService.updateUser(user.id, { profileImage: previewImage });
+      updateUser(data.user);
+      showSuccessModal('Foto de perfil atualizada com sucesso!');
+    } catch (error) {
+      console.error(error);
+      showErrorModal(error.message || 'Erro ao atualizar foto de perfil.');
     } finally {
       setLoading(false);
     }
@@ -280,25 +220,9 @@ const Profile = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3001/api/users/update', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: user.id,
-          paymentMethod
-        }),
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        updateUser(data.user);
-        showSuccessModal('Método de pagamento atualizado com sucesso!');
-      } else {
-        showErrorModal(data.message || 'Erro ao atualizar método de pagamento.');
-      }
+      const data = await userService.updateUser(user.id, { paymentMethod });
+      updateUser(data.user);
+      showSuccessModal('Método de pagamento atualizado com sucesso!');
     } catch (_error) {
       console.error(_error);
       showErrorModal('Erro ao conectar com o servidor.');

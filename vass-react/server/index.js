@@ -362,7 +362,7 @@ app.get('/api/cart/:userId', async (req, res) => {
   try {
     const carts = await readJSON(CARTS_FILE, []);
     const userCart = carts.find(c => c.userId === parseInt(req.params.userId));
-    res.json(userCart?.items || []);
+    res.json(userCart?.items || {});
   } catch (error) {
     res.status(500).json({ error: 'Erro ao buscar carrinho' });
   }
@@ -370,23 +370,29 @@ app.get('/api/cart/:userId', async (req, res) => {
 
 app.post('/api/cart/:userId', async (req, res) => {
   try {
+    const userId = parseInt(req.params.userId);
+    const items = req.body.items && typeof req.body.items === 'object' && !Array.isArray(req.body.items)
+      ? req.body.items
+      : {};
+    
     const carts = await readJSON(CARTS_FILE, []);
-    const cartIndex = carts.findIndex(c => c.userId === parseInt(req.params.userId));
+    const cartIndex = carts.findIndex(c => c.userId === userId);
     
     if (cartIndex === -1) {
       carts.push({
-        userId: parseInt(req.params.userId),
-        items: req.body.items,
+        userId: userId,
+        items: items,
         updatedAt: new Date().toISOString()
       });
     } else {
-      carts[cartIndex].items = req.body.items;
+      carts[cartIndex].items = items;
       carts[cartIndex].updatedAt = new Date().toISOString();
     }
     
     await writeJSON(CARTS_FILE, carts);
-    res.json({ message: 'Carrinho atualizado com sucesso' });
+    res.json({ message: 'Carrinho atualizado com sucesso', items: items });
   } catch (error) {
+    console.error('Erro ao atualizar carrinho:', error);
     res.status(500).json({ error: 'Erro ao atualizar carrinho' });
   }
 });

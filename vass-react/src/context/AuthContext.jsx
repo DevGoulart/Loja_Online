@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { authService } from '../services/authService';
 
 const AuthContext = createContext();
 
@@ -9,8 +10,6 @@ export const useAuth = () => {
   }
   return context;
 };
-
-const API_URL = 'http://localhost:3001/api';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
@@ -31,23 +30,14 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-
-      const data = await response.json();
-      
-      if (data.success) {
-        setUser(data.user);
-        return { success: true, user: data.user };
-      } else {
-        return { success: false, error: data.error };
+      const result = await authService.login(email, password);
+      if (result.success) {
+        setUser(result.user);
       }
+      return result;
     } catch (error) {
       console.error('Erro no login:', error);
-      return { success: false, error: 'Erro de conexão. Verifique se o servidor está rodando.' };
+      return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);
     }
@@ -56,23 +46,14 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userData)
-      });
-
-      const data = await response.json();
-      
-      if (data.success) {
-        setUser(data.user);
-        return { success: true, user: data.user };
-      } else {
-        return { success: false, error: data.error };
+      const result = await authService.register(userData);
+      if (result.success) {
+        setUser(result.user);
       }
+      return result;
     } catch (error) {
       console.error('Erro no registro:', error);
-      return { success: false, error: 'Erro de conexão. Verifique se o servidor está rodando.' };
+      return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);
     }
@@ -81,17 +62,10 @@ export const AuthProvider = ({ children }) => {
   const forgotPassword = async (email) => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/auth/forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-
-      const data = await response.json();
-      return data;
+      return await authService.forgotPassword(email);
     } catch (error) {
       console.error('Erro ao solicitar recuperação:', error);
-      return { success: false, error: 'Erro de conexão. Verifique se o servidor está rodando.' };
+      return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);
     }
@@ -100,17 +74,10 @@ export const AuthProvider = ({ children }) => {
   const verifyResetCode = async (email, code) => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/auth/verify-reset-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code })
-      });
-
-      const data = await response.json();
-      return data;
+      return await authService.verifyResetCode(email, code);
     } catch (error) {
       console.error('Erro ao verificar código:', error);
-      return { success: false, error: 'Erro de conexão. Verifique se o servidor está rodando.' };
+      return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);
     }
@@ -119,17 +86,10 @@ export const AuthProvider = ({ children }) => {
   const resetPassword = async (email, token, newPassword) => {
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/auth/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, token, newPassword })
-      });
-
-      const data = await response.json();
-      return data;
+      return await authService.resetPassword(email, token, newPassword);
     } catch (error) {
       console.error('Erro ao redefinir senha:', error);
-      return { success: false, error: 'Erro de conexão. Verifique se o servidor está rodando.' };
+      return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);
     }

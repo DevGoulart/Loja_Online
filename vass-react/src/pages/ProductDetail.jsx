@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { LoadingState, ErrorState } from '../components/ui';
 import Modal from '../components/Modal';
 import './ProductDetail.css';
 
@@ -13,6 +14,7 @@ const ProductDetail = () => {
   const { user } = useAuth();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [selectedMedia, setSelectedMedia] = useState(0);
   const [showZoom, setShowZoom] = useState(false);
@@ -31,6 +33,8 @@ const ProductDetail = () => {
 
   const loadProduct = async () => {
     try {
+      setLoading(true);
+      setError(null);
       const data = await api.getProduct(id);
       
       const ensureArray = (value) => {
@@ -50,6 +54,7 @@ const ProductDetail = () => {
       loadReviews();
     } catch (error) {
       console.error('Erro ao carregar produto:', error);
+      setError(error);
     } finally {
       setLoading(false);
     }
@@ -218,10 +223,27 @@ const ProductDetail = () => {
   };
 
   if (loading) {
-    return <div className="loading">Carregando...</div>;
+    return <LoadingState message="Carregando produto..." />;
   }
+  
+  if (error) {
+    return (
+      <ErrorState 
+        error={error} 
+        onRetry={loadProduct}
+        title="Erro ao carregar produto"
+      />
+    );
+  }
+  
   if (!product) {
-    return <div className="error">Produto não encontrado</div>;
+    return (
+      <ErrorState 
+        title="Produto não encontrado"
+        message="O produto que você está procurando não existe ou foi removido."
+        onRetry={() => navigate('/')}
+      />
+    );
   }
 
   const hasDiscount = product.discount && product.discount > 0;

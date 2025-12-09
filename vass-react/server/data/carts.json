@@ -1,7 +1,17 @@
 [
   {
     "userId": 1,
-    "items": [],
-    "updatedAt": "2025-12-09T16:22:30.435Z"
+    "items": {},
+    "updatedAt": "2025-12-09T19:17:06.150Z"
+  },
+  {
+    "userId": 2,
+    "items": {},
+    "updatedAt": "2025-12-09T19:17:20.376Z"
+  },
+  {
+    "userId": 3,
+    "items": {},
+    "updatedAt": "2025-12-09T19:18:45.710Z"
   }
 ]

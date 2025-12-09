@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import { LoadingState, ErrorState, EmptyState } from '../components/ui';
 import './MyOrders.css';
 
 const MyOrders = () => {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   useEffect(() => {
@@ -15,6 +17,7 @@ const MyOrders = () => {
 
   const loadOrders = async () => {
     setLoading(true);
+    setError(null);
     try {
       const data = await api.getOrders();
       const userOrders = data.filter(order => 
@@ -23,7 +26,7 @@ const MyOrders = () => {
       setOrders(userOrders);
     } catch (error) {
       console.error('Erro ao carregar pedidos:', error);
-      alert('Erro ao carregar pedidos: ' + error.message);
+      setError(error);
     } finally {
       setLoading(false);
     }
@@ -72,10 +75,21 @@ const MyOrders = () => {
     return (
       <div className="my-orders-page">
         <div className="container">
-          <div className="loading-state">
-            <div className="spinner"></div>
-            <p>Carregando seus pedidos...</p>
-          </div>
+          <LoadingState message="Carregando seus pedidos..." fullScreen />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="my-orders-page">
+        <div className="container">
+          <ErrorState 
+            error={error} 
+            onRetry={loadOrders}
+            title="Erro ao carregar pedidos"
+          />
         </div>
       </div>
     );
@@ -90,12 +104,14 @@ const MyOrders = () => {
         </div>
 
         {orders.length === 0 ? (
-          <div className="empty-state">
-            <div className="empty-icon">🛒</div>
-            <h2>Nenhum pedido encontrado</h2>
-            <p>Você ainda não fez nenhum pedido.</p>
-            <a href="/" className="btn-primary">Começar a Comprar</a>
-          </div>
+          <EmptyState 
+            icon="🛒"
+            title="Nenhum pedido encontrado"
+            message="Você ainda não fez nenhum pedido."
+            action={
+              <a href="/" className="btn-primary">Começar a Comprar</a>
+            }
+          />
         ) : (
           <div className="orders-grid">
             {orders.map(order => {

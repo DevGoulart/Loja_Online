@@ -24,7 +24,7 @@ const ERROR_MESSAGES = {
   504: 'Tempo limite do servidor excedido.'
 };
 
-const sanitizeInput = (input) => {
+export const sanitizeInput = (input) => {
   if (typeof input === 'string') {
     return input.replace(/<[^>]*>/g, '').trim();
   }
@@ -56,14 +56,21 @@ const handleResponse = async (response) => {
     errorMessage = ERROR_MESSAGES[response.status] || 'Erro desconhecido';
   }
 
-  throw new HTTPError(
+  // Extrair retry-after do header se for erro 429
+  const retryAfter = response.status === 429 
+    ? parseInt(response.headers.get('Retry-After') || '5', 10)
+    : null;
+
+  const error = new HTTPError(
     errorMessage || ERROR_MESSAGES[response.status] || 'Erro na requisição',
     response.status,
-    errorData
+    { ...errorData, retryAfter }
   );
+
+  throw error;
 };
 
-const fetchWithTimeout = async (url, options = {}, timeout = 10000) => {
+export const fetchWithTimeout = async (url, options = {}, timeout = 10000) => {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeout);
   
