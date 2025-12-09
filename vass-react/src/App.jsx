@@ -21,6 +21,8 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
 import Help from './pages/Help';
 import Profile from './pages/Profile';
+import NotFound from './pages/NotFound';
+import ErrorTest from './pages/ErrorTest';
 import './App.css';
 
 function App() {
@@ -45,6 +47,7 @@ function App() {
                   <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                   <Route path="/terms-of-service" element={<TermsOfService />} />
                   <Route path="/help" element={<Help />} />
+                  <Route path="/error-test" element={<ErrorTest />} />
                   <Route 
                     path="/profile" 
                     element={
@@ -69,6 +72,7 @@ function App() {
                       </ProtectedRoute>
                     } 
                   />
+                  <Route path="*" element={<NotFound />} />
                 </Routes>
               </main>
               <Footer />

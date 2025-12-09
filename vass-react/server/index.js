@@ -78,25 +78,47 @@ async function writeJSON(filePath, data) {
 app.get('/api/products', async (req, res) => {
   try {
     const products = await readJSON(PRODUCTS_FILE, []);
-    res.json(products);
+    res.status(200).json(products);
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao buscar produtos' });
+    res.status(500).json({ error: 'Erro ao buscar produtos', status: 500 });
   }
 });
 app.get('/api/products/:id', async (req, res) => {
   try {
-    const products = await readJSON(PRODUCTS_FILE, []);
-    const product = products.find(p => p.id === parseInt(req.params.id));
-    if (!product) {
-      return res.status(404).json({ error: 'Produto não encontrado' });
+    const id = parseInt(req.params.id);
+    
+    if (isNaN(id)) {
+      return res.status(400).json({ 
+        error: 'ID inválido',
+        status: 400 
+      });
     }
+
+    const products = await readJSON(PRODUCTS_FILE, []);
+    const product = products.find(p => p.id === id);
+    
+    if (!product) {
+      return res.status(404).json({ 
+        error: 'Produto não encontrado',
+        status: 404 
+      });
+    }
+    
     res.json(product);
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao buscar produto' });
+    res.status(500).json({ error: 'Erro ao buscar produto', status: 500 });
   }
 });
 app.post('/api/products', async (req, res) => {
   try {
+    // Validação básica
+    if (!req.body.name || !req.body.price) {
+      return res.status(400).json({ 
+        error: 'Nome e preço são obrigatórios',
+        status: 400 
+      });
+    }
+
     const products = await readJSON(PRODUCTS_FILE, []);
     const newProduct = {
       id: products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1,
@@ -107,7 +129,7 @@ app.post('/api/products', async (req, res) => {
     await writeJSON(PRODUCTS_FILE, products);
     res.status(201).json(newProduct);
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao criar produto' });
+    res.status(500).json({ error: 'Erro ao criar produto', status: 500 });
   }
 });
 app.put('/api/products/:id', async (req, res) => {
@@ -131,15 +153,29 @@ app.put('/api/products/:id', async (req, res) => {
 });
 app.delete('/api/products/:id', async (req, res) => {
   try {
-    const products = await readJSON(PRODUCTS_FILE, []);
-    const filteredProducts = products.filter(p => p.id !== parseInt(req.params.id)); 
-    if (products.length === filteredProducts.length) {
-      return res.status(404).json({ error: 'Produto não encontrado' });
+    const id = parseInt(req.params.id);
+    
+    if (isNaN(id)) {
+      return res.status(400).json({ 
+        error: 'ID inválido',
+        status: 400 
+      });
     }
+
+    const products = await readJSON(PRODUCTS_FILE, []);
+    const filteredProducts = products.filter(p => p.id !== id); 
+    
+    if (products.length === filteredProducts.length) {
+      return res.status(404).json({ 
+        error: 'Produto não encontrado',
+        status: 404 
+      });
+    }
+    
     await writeJSON(PRODUCTS_FILE, filteredProducts);
-    res.json({ message: 'Produto removido com sucesso' });
+    res.status(200).json({ message: 'Produto removido com sucesso' });
   } catch (error) {
-    res.status(500).json({ error: 'Erro ao remover produto' });
+    res.status(500).json({ error: 'Erro ao remover produto', status: 500 });
   }
 });
 app.get('/api/orders', async (req, res) => {
@@ -675,4 +711,28 @@ async function startServer() {
     console.log(`🔐 API de autenticação: http://localhost:${PORT}/api/auth`);
   });
 }
+
+// Middleware para rotas não encontradas (404)
+app.use((req, res) => {
+  res.status(404).json({ 
+    error: 'Rota não encontrada',
+    status: 404,
+    path: req.path 
+  });
+});
+
+// Middleware de tratamento de erros global
+app.use((err, req, res, next) => {
+  console.error('Erro:', err);
+  
+  const status = err.status || 500;
+  const message = err.message || 'Erro interno do servidor';
+  
+  res.status(status).json({
+    error: message,
+    status: status,
+    ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
+  });
+});
+
 startServer();

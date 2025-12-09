@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import ProductCard from '../components/ProductCard';
+import ErrorMessage from '../components/ErrorMessage';
 import { api } from '../services/api';
 import './Home.css';
 
 const Home = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [priceRange, setPriceRange] = useState({ min: '', max: '' });
@@ -17,13 +19,15 @@ const Home = () => {
 
   const loadProducts = async () => {
     try {
+      setLoading(true);
+      setError(null);
       console.log('Iniciando carregamento de produtos...');
       const data = await api.getProducts();
       console.log('Produtos recebidos:', data);
       setProducts(data);
     } catch (error) {
       console.error('Erro ao carregar produtos:', error);
-      alert('Erro ao carregar produtos. Verifique se o servidor está rodando na porta 3001.');
+      setError(error);
     } finally {
       setLoading(false);
     }
@@ -56,6 +60,17 @@ const Home = () => {
           </p>
         </div>
       </section>
+
+      {error && (
+        <div className="container">
+          <ErrorMessage 
+            error={error} 
+            onRetry={loadProducts}
+            onDismiss={() => setError(null)}
+          />
+        </div>
+      )}
+
       {featuredProducts.length > 0 && (
         <section className="featured-section">
           <div className="container">
