@@ -197,7 +197,37 @@
   font-family: inherit;
   background: var(--input-bg);
   color: var(--text-primary);
+  cursor: pointer;
 }
+
+.form-group select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23f8fbff' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  padding-right: 2.5rem;
+  background-color: var(--input-bg);
+}
+
+.form-group select option {
+  background: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  padding: 0.75rem;
+  border: none;
+}
+
+.form-group select option:hover {
+  background: rgba(102, 126, 234, 0.3) !important;
+}
+
+.form-group select option:checked,
+.form-group select option:focus {
+  background: rgba(102, 126, 234, 0.4) !important;
+  color: var(--text-primary) !important;
+}
+
 .form-group input:focus,
 .form-group textarea:focus,
 .form-group select:focus {

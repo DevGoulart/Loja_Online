@@ -1,6 +1,6 @@
 .about-page {
   min-height: 100vh;
-  padding: 3rem 0;
+  padding: 3rem 3.5rem;
 }
 
 .about-hero {
@@ -20,11 +20,12 @@
   font-weight: 800;
 }
 
-.hero-subtitle {
+.about-hero .hero-subtitle {
   font-size: 1.25rem;
   opacity: 0.9;
   max-width: 600px;
-  margin: 0 auto;
+  margin: 1rem auto;
+  text-align: center;
 }
 
 .about-section {
@@ -219,12 +220,16 @@
     font-size: 2rem;
   }
 
-  .hero-subtitle {
+  .about-hero .hero-subtitle {
     font-size: 1rem;
   }
 
   .about-section {
-    padding: 2rem 1rem;
+    padding: 2rem 1.25rem;
+  }
+  
+  .about-page {
+    padding: 3rem 1rem;
   }
 
   .about-section h2 {
@@ -246,5 +251,15 @@
 
   .about-cta p {
     font-size: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .about-page {
+    padding: 3rem 0.75rem;
+  }
+  
+  .about-section {
+    padding: 2rem 1rem;
   }
 }

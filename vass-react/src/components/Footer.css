@@ -1,11 +1,12 @@
 .footer {
   background: rgba(255, 255, 255, 0.02);
   color: var(--text-primary);
-  padding: 3.5rem 0 1.5rem;
+  padding: 3.5rem 1.5rem 1.5rem;
   border-top: 1px solid var(--border-color);
   margin-top: auto;
   position: relative;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .footer::before {
@@ -20,12 +21,13 @@
 .footer-container {
   position: relative;
   z-index: 1;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 2rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 2rem;
+  box-sizing: border-box;
 }
 
 .footer-section {
@@ -159,9 +161,10 @@
 .footer-bottom {
   position: relative;
   z-index: 1;
-  max-width: 1200px;
-  margin: 2.4rem auto 0;
-  padding: 1.4rem 2rem 0;
+  width: 100%;
+  margin: 2.4rem 0 0;
+  padding: 1.4rem 0 0;
+  box-sizing: border-box;
   border-top: 1px solid var(--border-color);
   text-align: center;
 }
@@ -172,10 +175,22 @@
   margin: 0.25rem 0;
 }
 
+@media (max-width: 1024px) {
+  .footer-container {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.75rem;
+  }
+}
+
 @media (max-width: 768px) {
+  .footer {
+    padding: 2.5rem 1rem 1.25rem;
+  }
+
   .footer-container {
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 1.5rem;
+    padding: 0;
   }
 
   .footer-title {
@@ -186,11 +201,95 @@
     font-size: 1rem;
   }
 
+  .footer-description {
+    font-size: 0.9rem;
+  }
+
+  .newsletter-title {
+    font-size: 0.95rem;
+  }
+
   .newsletter-form {
     flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .newsletter-form input {
+    min-width: 100%;
+    padding: 0.7rem 0.9rem;
   }
 
   .newsletter-form button {
     width: 100%;
+    padding: 0.7rem 1rem;
+  }
+
+  .social-links {
+    gap: 0.6rem;
+  }
+
+  .social-link {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .footer-list {
+    gap: 0.5rem;
+  }
+
+  .footer-list li {
+    font-size: 0.9rem;
+  }
+
+  .footer-bottom {
+    padding: 1.25rem 1.25rem 0;
+    margin-top: 2rem;
+  }
+
+  .footer-bottom p {
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer {
+    padding: 2rem 0.75rem 1rem;
+  }
+
+  .footer-container {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    padding: 0;
+  }
+
+  .footer-title {
+    font-size: 1.25rem;
+  }
+
+  .footer-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .newsletter-form input,
+  .newsletter-form button {
+    font-size: 0.9rem;
+  }
+
+  .social-links {
+    justify-content: center;
+  }
+
+  .payment-methods {
+    justify-content: center;
+  }
+
+  .footer-bottom {
+    padding: 1rem 0 0;
+    margin-top: 1.5rem;
+  }
+
+  .footer-bottom p {
+    font-size: 0.8rem;
+    line-height: 1.5;
   }
 }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -9,7 +9,18 @@ const Header = () => {
   const { getCartCount } = useCart();
   const { user, isAdmin, logout, isAuthenticated } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchTerm.trim()) {
+      navigate(`/?search=${encodeURIComponent(searchTerm.trim())}`);
+      setSearchTerm('');
+    }
+  };
 
   return (
     <header className="header">
@@ -22,29 +33,57 @@ const Header = () => {
           </div>
         </Link>
 
-        <nav className="nav">
-          <Link to="/" className="nav-link">Início</Link>
-          <Link to="/about" className="nav-link">Sobre</Link>
-          <Link to="/help" className="nav-link">Ajuda</Link>
+        <button 
+          className="mobile-menu-toggle"
+          onClick={() => setShowMobileMenu(!showMobileMenu)}
+          aria-label="Toggle menu"
+        >
+          <span className={showMobileMenu ? 'hamburger active' : 'hamburger'}>
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+        </button>
+
+        <nav className={`nav ${showMobileMenu ? 'nav-open' : ''}`}>
+          <Link to="/" className="nav-link" onClick={() => setShowMobileMenu(false)}>Início</Link>
+          <Link to="/about" className="nav-link" onClick={() => setShowMobileMenu(false)}>Sobre</Link>
+          <Link to="/help" className="nav-link" onClick={() => setShowMobileMenu(false)}>Ajuda</Link>
         </nav>
+
+        <form className="header-search" onSubmit={handleSearch}>
+          <input
+            type="text"
+            placeholder="Buscar produtos..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="search-input-header"
+          />
+          <button type="submit" className="search-button-header" aria-label="Buscar">
+            🔍
+          </button>
+        </form>
 
         <div className="header-actions">
           <button className="theme-toggle" onClick={toggleTheme} aria-label="Alternar tema">
             {theme === 'light' ? '🌙' : '☀️'}
           </button>
-          <Link to="/cart" className="nav-link cart-link">
+          <Link to="/cart" className="nav-link cart-link" onClick={() => setShowMobileMenu(false)}>
             <span className="cart-icon">🛒</span>
             {getCartCount() > 0 && (
               <span className="cart-badge">{getCartCount()}</span>
             )}
-            Carrinho
+            <span className="cart-text">Carrinho</span>
           </Link>
 
           {isAuthenticated() ? (
             <div className="user-menu">
               <button 
                 className="user-button"
-                onClick={() => setShowUserMenu(!showUserMenu)}
+                onClick={() => {
+                  setShowUserMenu(!showUserMenu);
+                  setShowMobileMenu(false);
+                }}
               >
                 {user.profileImage ? (
                   <img src={user.profileImage} alt="Perfil" className="user-avatar-image" />
@@ -64,7 +103,10 @@ const Header = () => {
                   <Link 
                     to="/profile" 
                     className="dropdown-link"
-                    onClick={() => setShowUserMenu(false)}
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      setShowMobileMenu(false);
+                    }}
                   >
                     ⚙️ Meu Perfil
                   </Link>
@@ -72,7 +114,10 @@ const Header = () => {
                     <Link 
                       to="/admin" 
                       className="dropdown-link"
-                      onClick={() => setShowUserMenu(false)}
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        setShowMobileMenu(false);
+                      }}
                     >
                       ⚙️ Painel Admin
                     </Link>
@@ -81,7 +126,10 @@ const Header = () => {
                     <Link 
                       to="/my-orders" 
                       className="dropdown-link"
-                      onClick={() => setShowUserMenu(false)}
+                      onClick={() => {
+                        setShowUserMenu(false);
+                        setShowMobileMenu(false);
+                      }}
                     >
                       📦 Meus Pedidos
                     </Link>
@@ -91,6 +139,7 @@ const Header = () => {
                     onClick={() => {
                       logout();
                       setShowUserMenu(false);
+                      setShowMobileMenu(false);
                     }}
                   >
                     🚪 Sair
@@ -99,7 +148,7 @@ const Header = () => {
               )}
             </div>
           ) : (
-            <Link to="/login" className="primary-link">
+            <Link to="/login" className="primary-link" onClick={() => setShowMobileMenu(false)}>
               Entrar
             </Link>
           )}

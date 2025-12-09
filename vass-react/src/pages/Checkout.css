@@ -394,6 +394,7 @@
 @media (max-width: 1024px) {
   .checkout-content {
     grid-template-columns: 1fr;
+    gap: 1.5rem;
   }
 
   .order-summary {
@@ -402,11 +403,169 @@
 }
 
 @media (max-width: 768px) {
-  .payment-methods {
-    grid-template-columns: 1fr;
+  .checkout-page {
+    padding: 2rem 0;
+  }
+
+  .checkout-page h1 {
+    font-size: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .checkout-content {
+    gap: 1.5rem;
   }
 
   .form-section {
     padding: 1.5rem;
+  }
+
+  .form-section h2 {
+    font-size: 1.15rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .form-group {
+    margin-bottom: 0.9rem;
+  }
+
+  .form-group input {
+    padding: 0.75rem 0.9rem;
+    font-size: 0.95rem;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  .payment-methods {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  .payment-option {
+    padding: 1rem;
+    min-height: 80px;
+  }
+
+  .payment-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .payment-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .payment-name {
+    font-size: 0.95rem;
+  }
+
+  .payment-desc {
+    font-size: 0.8rem;
+  }
+
+  .place-order-btn {
+    padding: 1rem 1.5rem;
+    font-size: 1.05rem;
+  }
+
+  .order-summary {
+    padding: 1.5rem;
+  }
+
+  .order-summary h2 {
+    font-size: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .coupon-input-group {
+    flex-direction: column;
+  }
+
+  .apply-coupon-btn {
+    width: 100%;
+  }
+
+  .summary-row {
+    font-size: 0.95rem;
+  }
+
+  .summary-row.total {
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .checkout-page {
+    padding: 1.5rem 0;
+  }
+
+  .checkout-page h1 {
+    font-size: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .form-section {
+    padding: 1.25rem;
+  }
+
+  .form-section h2 {
+    font-size: 1.1rem;
+  }
+
+  .form-group input {
+    padding: 0.7rem 0.85rem;
+    font-size: 0.9rem;
+  }
+
+  .payment-option {
+    padding: 0.9rem;
+    min-height: 75px;
+  }
+
+  .payment-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .payment-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .place-order-btn {
+    padding: 0.95rem 1.25rem;
+    font-size: 1rem;
+  }
+
+  .order-summary {
+    padding: 1.25rem;
+  }
+
+  .order-summary h2 {
+    font-size: 1.15rem;
+  }
+
+  .summary-item-name {
+    font-size: 0.9rem;
+  }
+
+  .summary-item-qty {
+    font-size: 0.8rem;
+  }
+
+  .summary-item-price {
+    font-size: 0.9rem;
+  }
+
+  .summary-row {
+    font-size: 0.9rem;
+  }
+
+  .summary-row.total {
+    font-size: 1.25rem;
   }
 }

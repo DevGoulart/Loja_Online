@@ -1,6 +1,6 @@
 .help-page {
   min-height: 100vh;
-  padding: 72px 0 48px;
+  padding: 72px 2.5rem 48px;
 }
 
 .help-hero {
@@ -62,8 +62,8 @@
 }
 
 .help-content {
-  max-width: 1000px;
-  margin: 0 auto;
+  width: 100%;
+  margin: 1 20px;
   padding: 0 20px;
 }
 
@@ -266,6 +266,10 @@
 }
 
 @media (max-width: 768px) {
+  .help-page {
+    padding: 72px 0rem 48px;
+  }
+
   .help-hero h1 {
     font-size: 2rem;
   }
@@ -309,5 +313,15 @@
 
   .contact-options {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .help-page {
+    padding: 72px 0.75rem 48px;
+  }
+  
+  .about-page {
+    padding: 3rem 0.75rem;
   }
 }
