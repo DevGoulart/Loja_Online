@@ -49,15 +49,46 @@ const Home = () => {
   });
 
   const featuredProducts = products.filter(p => p.featured);
+  const stats = [
+    { label: 'Produtos ativos', value: products.length || '—' },
+    { label: 'Categorias', value: (categories.length - 1) || '—' },
+    { label: 'Destaques', value: featuredProducts.length || '—' },
+  ];
 
   return (
     <div className="home">
       <section className="hero">
         <div className="hero-content">
-          <h1 className="hero-title">Bem-vindo à VassCommerceV2</h1>
+          <div className="hero-badge">nova temporada • 2025</div>
+          <h1 className="hero-title">Tecnologia com curadoria premium</h1>
           <p className="hero-subtitle">
-            Os melhores produtos de tecnologia com os melhores preços
+            Combine performance, design e inovação. Selecionamos o melhor do universo tech para elevar seu setup.
           </p>
+          <div className="hero-actions">
+            <a href="#produtos" className="hero-cta primary">Ver novidades</a>
+            <a href="#filtros" className="hero-cta ghost">Filtrar catálogo</a>
+          </div>
+          <div className="hero-stats">
+            {stats.map(item => (
+              <div key={item.label} className="stat-card">
+                <span className="stat-value">{item.value}</span>
+                <span className="stat-label">{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="hero-visual">
+          <div className="glass-card">
+            <div className="glass-tag">coleção destaque</div>
+            <div className="glass-title">Dispositivos inteligentes</div>
+            <p className="glass-text">Experiências fluidas, materiais premium e integração total para o seu dia.</p>
+            <div className="glass-row">
+              <span>Entrega expressa</span>
+              <span>Garantia estendida</span>
+              <span>Checkout seguro</span>
+            </div>
+          </div>
+          <div className="floating-badge">Frete rápido para todo o Brasil</div>
         </div>
       </section>
 
@@ -74,8 +105,15 @@ const Home = () => {
       {featuredProducts.length > 0 && (
         <section className="featured-section">
           <div className="container">
-            <h2 className="section-title">⭐ Produtos em Destaque</h2>
-            <div className="products-grid">
+            <div className="section-header">
+              <div>
+                <p className="section-kicker">curadoria escolhida</p>
+                <h2 className="section-title">Produtos em destaque</h2>
+                <p className="section-subtitle">Peças icônicas, melhor preço e entrega imediata.</p>
+              </div>
+              <a href="#produtos" className="inline-link">Ver catálogo completo →</a>
+            </div>
+            <div className="products-grid featured-grid">
               {featuredProducts.map(product => (
                 <ProductCard key={product.id} product={product} />
               ))}
@@ -83,16 +121,21 @@ const Home = () => {
           </div>
         </section>
       )}
-      <section className="products-section">
+      <section className="products-section" id="produtos">
         <div className="container">
-          <div className="section-header">
-            <h2 className="section-title">Todos os Produtos</h2>
+          <div className="section-header" id="filtros">
+            <div>
+              <p className="section-kicker">catálogo completo</p>
+              <h2 className="section-title">Escolha o que combina com você</h2>
+              <p className="section-subtitle">Filtre por categoria, faixa de preço ou ordene como preferir.</p>
+            </div>
             
             <div className="filters-container">
-              <div className="search-box">
+              <div className="filter-card">
+                <div className="search-box">
                 <input
                   type="text"
-                  placeholder="🔍 Buscar produtos..."
+                  placeholder="Buscar produtos ou marcas..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="search-input"
@@ -126,6 +169,7 @@ const Home = () => {
                 <option value="name-asc">A-Z</option>
                 <option value="name-desc">Z-A</option>
               </select>
+              </div>
               <div className="filter-buttons">
                 {categories.map(category => (
                   <button

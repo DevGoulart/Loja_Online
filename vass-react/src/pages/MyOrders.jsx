@@ -17,12 +17,9 @@ const MyOrders = () => {
     setLoading(true);
     try {
       const data = await api.getOrders();
-      console.log('Todos os pedidos:', data);
-      console.log('User ID:', user?.id);
       const userOrders = data.filter(order => 
         order.userId === user?.id || order.customer.email.toLowerCase() === user?.email.toLowerCase()
       ).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-      console.log('Pedidos filtrados:', userOrders);
       setOrders(userOrders);
     } catch (error) {
       console.error('Erro ao carregar pedidos:', error);

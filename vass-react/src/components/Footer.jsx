@@ -6,15 +6,22 @@ const Footer = () => {
     <footer className="footer">
       <div className="footer-container">
         <div className="footer-section">
-          <h3 className="footer-title">🛒 VassCommerceV2</h3>
+          <h3 className="footer-title">VassCommerce</h3>
           <p className="footer-description">
             Sua loja online de tecnologia com os melhores produtos e preços do mercado.
           </p>
+          <div className="newsletter">
+            <p className="newsletter-title">Receba novidades e ofertas exclusivas</p>
+            <div className="newsletter-form">
+              <input type="email" placeholder="Seu e-mail" />
+              <button type="button">Quero receber</button>
+            </div>
+          </div>
           <div className="social-links">
-            <a href="#" className="social-link">📱</a>
-            <a href="#" className="social-link">💬</a>
-            <a href="#" className="social-link">📧</a>
-            <a href="#" className="social-link">🌐</a>
+            <a href="#" className="social-link">LinkedIn</a>
+            <a href="#" className="social-link">Instagram</a>
+            <a href="#" className="social-link">Dribbble</a>
+            <a href="#" className="social-link">Behance</a>
           </div>
         </div>
 

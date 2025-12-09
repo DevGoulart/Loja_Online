@@ -5,7 +5,6 @@ import crypto from 'crypto';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { body, validationResult } from 'express-validator';
-import xss from 'xss-clean';
 import hpp from 'hpp';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -111,7 +110,6 @@ app.get('/api/products/:id', async (req, res) => {
 });
 app.post('/api/products', async (req, res) => {
   try {
-    // Validação básica
     if (!req.body.name || !req.body.price) {
       return res.status(400).json({ 
         error: 'Nome e preço são obrigatórios',
@@ -505,17 +503,14 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
     
     if (!user) {
-      // Por segurança, retorna sucesso mesmo se o email não existir
       return res.json({ success: true, message: 'Se o email existir, você receberá um código de recuperação' });
     }
     
-    // Gerar código de 6 dígitos
     const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
     const resetToken = crypto.randomBytes(32).toString('hex');
     
     const resets = await readJSON(PASSWORD_RESETS_FILE, []);
     
-    // Remover códigos antigos do mesmo email
     const filteredResets = resets.filter(r => r.email !== email);
     
     filteredResets.push({
@@ -528,13 +523,10 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     
     await writeJSON(PASSWORD_RESETS_FILE, filteredResets);
     
-    // Em produção, você enviaria o código por email
-    // Por enquanto, retornamos o código na resposta (apenas para desenvolvimento)
     res.json({ 
       success: true, 
       message: 'Código de recuperação gerado',
-      // REMOVER EM PRODUÇÃO:
-      resetCode: resetCode // Apenas para desenvolvimento
+      resetCode: resetCode
     });
   } catch (error) {
     console.error('Erro ao solicitar recuperação:', error);
@@ -606,7 +598,6 @@ app.post('/api/auth/reset-password', async (req, res) => {
     
     await writeJSON(USERS_FILE, users);
     
-    // Remover o token usado
     const filteredResets = resets.filter(r => r.token !== token);
     await writeJSON(PASSWORD_RESETS_FILE, filteredResets);
     
@@ -617,7 +608,6 @@ app.post('/api/auth/reset-password', async (req, res) => {
   }
 });
 
-// Atualizar dados do usuário
 app.put('/api/users/update', async (req, res) => {
   try {
     const { userId, ...updateData } = req.body;
@@ -633,7 +623,6 @@ app.put('/api/users/update', async (req, res) => {
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
     
-    // Se estiver atualizando email, verificar se já existe
     if (updateData.email && updateData.email !== users[userIndex].email) {
       const emailExists = users.some(u => u.email.toLowerCase() === updateData.email.toLowerCase() && u.id !== parseInt(userId));
       if (emailExists) {
@@ -641,12 +630,11 @@ app.put('/api/users/update', async (req, res) => {
       }
     }
     
-    // Atualizar dados do usuário (sem alterar senha)
     users[userIndex] = {
       ...users[userIndex],
       ...updateData,
       id: users[userIndex].id,
-      password: users[userIndex].password, // Manter senha original
+      password: users[userIndex].password,
       updatedAt: new Date().toISOString()
     };
     
@@ -660,7 +648,6 @@ app.put('/api/users/update', async (req, res) => {
   }
 });
 
-// Alterar senha do usuário
 app.post('/api/users/change-password', async (req, res) => {
   try {
     const { userId, currentPassword, newPassword } = req.body;
@@ -680,14 +667,12 @@ app.post('/api/users/change-password', async (req, res) => {
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
     
-    // Verificar senha atual
     const validPassword = await bcrypt.compare(currentPassword, users[userIndex].password);
     
     if (!validPassword) {
       return res.status(401).json({ error: 'Senha atual incorreta' });
     }
     
-    // Hash da nova senha
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     users[userIndex].password = hashedPassword;
     users[userIndex].updatedAt = new Date().toISOString();
@@ -712,7 +697,6 @@ async function startServer() {
   });
 }
 
-// Middleware para rotas não encontradas (404)
 app.use((req, res) => {
   res.status(404).json({ 
     error: 'Rota não encontrada',
@@ -721,8 +705,7 @@ app.use((req, res) => {
   });
 });
 
-// Middleware de tratamento de erros global
-app.use((err, req, res, next) => {
+app.use((err, req, res, _next) => {
   console.error('Erro:', err);
   
   const status = err.status || 500;

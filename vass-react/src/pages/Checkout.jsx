@@ -93,7 +93,8 @@ const Checkout = () => {
       
       setAppliedCoupon(coupon);
       setCouponError('');
-    } catch (error) {
+    } catch (_error) {
+      console.error('Erro ao aplicar cupom:', _error);
       setCouponError('Cupom inválido ou inativo');
       setAppliedCoupon(null);
     } finally {
@@ -151,9 +152,9 @@ const Checkout = () => {
       
       clearCart();
       navigate('/order-success');
-    } catch (error) {
-      console.error('Erro detalhado:', error);
-      const errorMessage = error.message || 'Erro ao processar pedido. Tente novamente.';
+    } catch (_error) {
+      console.error('Erro detalhado:', _error);
+      const errorMessage = _error.message || 'Erro ao processar pedido. Tente novamente.';
       alert(errorMessage);
     } finally {
       setLoading(false);

@@ -266,7 +266,8 @@ const ProductDetail = () => {
                   key={selectedMedia}
                   src={currentMedia.url} 
                   alt={product.name} 
-                  className={`detail-image ${!isChangingMedia ? 'fade-in' : ''}`} 
+                  className={`detail-image ${!isChangingMedia ? 'fade-in' : ''}`}
+                  loading={selectedMedia === 0 ? 'eager' : 'lazy'}
                 />
               ) : currentMedia?.type === 'video' ? (
                 isYouTubeUrl(currentMedia.url) ? (
@@ -301,7 +302,6 @@ const ProductDetail = () => {
               )}
             </div>
             
-            {/* Thumbnails de mídia */}
             {productMedia.length > 1 && (
               <div className="media-thumbnails">
                 {productMedia.map((media, index) => (
@@ -311,7 +311,7 @@ const ProductDetail = () => {
                     onClick={() => handleMediaChange(index)}
                   >
                     {media.type === 'image' ? (
-                      <img src={media.url} alt={`${product.name} ${index + 1}`} />
+                      <img src={media.url} alt={`${product.name} ${index + 1}`} loading="lazy" />
                     ) : (
                       <div className="video-thumbnail">
                         <span className="play-icon">▶</span>

@@ -5,17 +5,25 @@
   justify-content: center;
   padding: 2rem;
   text-align: center;
+  max-width: 1280px;
+  margin: 0 auto;
 }
 
 .not-found-content {
   max-width: 600px;
   animation: fadeIn 0.5s ease-in;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  padding: 3rem 2rem;
+  border-radius: 22px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(12px);
 }
 
 .error-code {
   font-size: 8rem;
-  font-weight: bold;
-  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -26,8 +34,9 @@
 
 .error-title {
   font-size: 2rem;
-  color: var(--text-color);
+  color: var(--text-primary);
   margin-bottom: 1rem;
+  font-weight: 800;
 }
 
 .error-description {
@@ -40,17 +49,18 @@
 .btn-home {
   display: inline-block;
   padding: 1rem 2rem;
-  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-  color: white;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #0b1021;
   text-decoration: none;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  border-radius: 12px;
+  font-weight: 800;
+  transition: all 0.2s ease;
+  box-shadow: var(--glow);
 }
 
 .btn-home:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 12px 28px rgba(99, 102, 241, 0.35);
 }
 
 @keyframes pulse {

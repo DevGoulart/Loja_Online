@@ -119,7 +119,6 @@ const ForgotPassword = () => {
           </p>
         </div>
 
-        {/* Passo 1: Email */}
         {step === 1 && (
           <form onSubmit={handleSubmitEmail} className="forgot-password-form">
             <div className="form-group">

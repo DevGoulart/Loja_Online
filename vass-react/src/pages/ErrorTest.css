@@ -1,7 +1,10 @@
 .error-test {
   min-height: 100vh;
   padding: 2rem 0;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: transparent;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem 2rem;
 }
 
 .error-test .container {
@@ -11,14 +14,15 @@
 }
 
 .error-test h1 {
-  color: white;
+  color: var(--text-primary);
   text-align: center;
   font-size: 2.5rem;
   margin-bottom: 1rem;
+  font-weight: 800;
 }
 
 .subtitle {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--text-secondary);
   text-align: center;
   font-size: 1.1rem;
   margin-bottom: 2rem;
@@ -32,25 +36,28 @@
 }
 
 .error-btn {
-  background: white;
-  border: none;
-  border-radius: 12px;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--border-color);
+  border-radius: 22px;
   padding: 1.5rem;
   cursor: pointer;
   transition: all 0.3s ease;
   text-align: left;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(12px);
 }
 
 .error-btn:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  transform: translateY(-6px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+  border-color: var(--border-strong);
 }
 
 .error-code {
   font-size: 2rem;
-  font-weight: bold;
+  font-weight: 800;
   margin-bottom: 0.5rem;
+  color: var(--text-primary);
 }
 
 .status-4xx .error-code {
@@ -63,22 +70,25 @@
 
 .error-label {
   font-size: 0.9rem;
-  color: #666;
+  color: var(--text-secondary);
   line-height: 1.4;
 }
 
 .info-section {
-  background: white;
-  border-radius: 12px;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  border-radius: 22px;
   padding: 2rem;
   margin-top: 3rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--border-color);
+  backdrop-filter: blur(12px);
 }
 
 .info-section h2 {
-  color: #333;
+  color: var(--text-primary);
   margin-bottom: 1.5rem;
   text-align: center;
+  font-weight: 800;
 }
 
 .status-categories {
@@ -96,6 +106,7 @@
   margin-bottom: 1rem;
   padding-bottom: 0.5rem;
   border-bottom: 3px solid;
+  font-weight: 800;
 }
 
 .cat-4xx {
@@ -115,13 +126,13 @@
 
 .status-category li {
   padding: 0.5rem 0;
-  color: #666;
+  color: var(--text-secondary);
   line-height: 1.6;
 }
 
 .status-category li strong {
-  color: #333;
-  font-weight: 600;
+  color: var(--text-primary);
+  font-weight: 700;
   display: inline-block;
   min-width: 40px;
 }

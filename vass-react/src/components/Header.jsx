@@ -15,13 +15,23 @@ const Header = () => {
     <header className="header">
       <div className="container header-container">
         <Link to="/" className="logo">
-          <span className="logo-icon">🛍️</span>
-          <span className="logo-text">VassCommerceV2</span>
+          <span className="logo-icon">VC</span>
+          <div className="logo-text">
+            <span className="logo-primary">VassCommerce</span>
+            <span className="logo-subtitle">experiência elevada</span>
+          </div>
         </Link>
+
         <nav className="nav">
           <Link to="/" className="nav-link">Início</Link>
           <Link to="/about" className="nav-link">Sobre</Link>
           <Link to="/help" className="nav-link">Ajuda</Link>
+        </nav>
+
+        <div className="header-actions">
+          <button className="theme-toggle" onClick={toggleTheme} aria-label="Alternar tema">
+            {theme === 'light' ? '🌙' : '☀️'}
+          </button>
           <Link to="/cart" className="nav-link cart-link">
             <span className="cart-icon">🛒</span>
             {getCartCount() > 0 && (
@@ -29,6 +39,7 @@ const Header = () => {
             )}
             Carrinho
           </Link>
+
           {isAuthenticated() ? (
             <div className="user-menu">
               <button 
@@ -57,12 +68,6 @@ const Header = () => {
                   >
                     ⚙️ Meu Perfil
                   </Link>
-                  <button 
-                    className="dropdown-link theme-toggle-dropdown"
-                    onClick={toggleTheme}
-                  >
-                    {theme === 'light' ? '🌙' : '☀️'} {theme === 'light' ? 'Modo Escuro' : 'Modo Claro'}
-                  </button>
                   {isAdmin() && (
                     <Link 
                       to="/admin" 
@@ -94,11 +99,11 @@ const Header = () => {
               )}
             </div>
           ) : (
-            <Link to="/login" className="nav-link login-link">
-              👤 Entrar
+            <Link to="/login" className="primary-link">
+              Entrar
             </Link>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );

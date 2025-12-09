@@ -34,7 +34,6 @@ const Profile = () => {
     confirmPassword: ''
   });
 
-  const [profileImage, setProfileImage] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
 
   const [paymentMethod, setPaymentMethod] = useState({
@@ -116,7 +115,8 @@ const Profile = () => {
       } else {
         showErrorModal(data.message || 'Erro ao atualizar dados pessoais.');
       }
-    } catch (error) {
+    } catch (_error) {
+      console.error(_error);
       showErrorModal('Erro ao conectar com o servidor.');
     } finally {
       setLoading(false);
@@ -147,7 +147,8 @@ const Profile = () => {
       } else {
         showErrorModal(data.message || 'Erro ao atualizar endereço.');
       }
-    } catch (error) {
+    } catch (_error) {
+      console.error(_error);
       showErrorModal('Erro ao conectar com o servidor.');
     } finally {
       setLoading(false);
@@ -190,7 +191,8 @@ const Profile = () => {
       } else {
         showErrorModal(data.message || 'Erro ao alterar senha.');
       }
-    } catch (error) {
+    } catch (_error) {
+      console.error(_error);
       showErrorModal('Erro ao conectar com o servidor.');
     } finally {
       setLoading(false);
@@ -200,16 +202,13 @@ const Profile = () => {
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      // Verificar tamanho do arquivo (máx 5MB)
       if (file.size > 5 * 1024 * 1024) {
         showErrorModal('A imagem deve ter no máximo 5MB.');
         return;
       }
       
-      setProfileImage(file);
       const reader = new FileReader();
       reader.onloadend = () => {
-        // Redimensionar imagem
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
@@ -264,12 +263,12 @@ const Profile = () => {
 
       if (response.ok) {
         updateUser(data.user);
-        setProfileImage(null);
         showSuccessModal('Foto de perfil atualizada com sucesso!');
       } else {
         showErrorModal(data.error || 'Erro ao atualizar foto de perfil.');
       }
-    } catch (error) {
+    } catch (_error) {
+      console.error(_error);
       showErrorModal('Erro ao conectar com o servidor.');
     } finally {
       setLoading(false);
@@ -300,7 +299,8 @@ const Profile = () => {
       } else {
         showErrorModal(data.message || 'Erro ao atualizar método de pagamento.');
       }
-    } catch (error) {
+    } catch (_error) {
+      console.error(_error);
       showErrorModal('Erro ao conectar com o servidor.');
     } finally {
       setLoading(false);

@@ -54,9 +54,7 @@ const Admin = () => {
         const data = await api.getProducts();
         setProducts(data);
       } else if (activeTab === 'orders') {
-        console.log('Carregando pedidos...');
         const data = await api.getOrders();
-        console.log('Pedidos carregados:', data);
         const ordersArray = Array.isArray(data) ? data : [];
         setOrders(ordersArray.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
       } else if (activeTab === 'coupons') {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './context/AuthContext';
@@ -11,19 +11,20 @@ import ProductDetail from './pages/ProductDetail';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import OrderSuccess from './pages/OrderSuccess';
-import Admin from './pages/Admin';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
-import MyOrders from './pages/MyOrders';
 import About from './pages/About';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
 import Help from './pages/Help';
-import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
-import ErrorTest from './pages/ErrorTest';
 import './App.css';
+
+const Admin = lazy(() => import('./pages/Admin'));
+const MyOrders = lazy(() => import('./pages/MyOrders'));
+const Profile = lazy(() => import('./pages/Profile'));
+const ErrorTest = lazy(() => import('./pages/ErrorTest'));
 
 function App() {
   return (
@@ -47,12 +48,18 @@ function App() {
                   <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                   <Route path="/terms-of-service" element={<TermsOfService />} />
                   <Route path="/help" element={<Help />} />
-                  <Route path="/error-test" element={<ErrorTest />} />
+                  <Route path="/error-test" element={
+                    <Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Carregando...</div>}>
+                      <ErrorTest />
+                    </Suspense>
+                  } />
                   <Route 
                     path="/profile" 
                     element={
                       <ProtectedRoute>
-                        <Profile />
+                        <Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Carregando...</div>}>
+                          <Profile />
+                        </Suspense>
                       </ProtectedRoute>
                     } 
                   />
@@ -60,7 +67,9 @@ function App() {
                     path="/my-orders" 
                     element={
                       <ProtectedRoute>
-                        <MyOrders />
+                        <Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Carregando...</div>}>
+                          <MyOrders />
+                        </Suspense>
                       </ProtectedRoute>
                     } 
                   />
@@ -68,7 +77,9 @@ function App() {
                     path="/admin" 
                     element={
                       <ProtectedRoute requireAdmin>
-                        <Admin />
+                        <Suspense fallback={<div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Carregando...</div>}>
+                          <Admin />
+                        </Suspense>
                       </ProtectedRoute>
                     } 
                   />

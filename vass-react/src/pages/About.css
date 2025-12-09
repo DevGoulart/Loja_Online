@@ -1,40 +1,43 @@
 .about-page {
   min-height: 100vh;
-  padding: 2rem 0;
-  background: var(--bg-primary);
+  padding: 3rem 0;
 }
 
 .about-hero {
   text-align: center;
   padding: 4rem 2rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 20px;
-  margin-bottom: 4rem;
-  color: white;
+  background: linear-gradient(135deg, rgba(124, 93, 255, 0.16), rgba(93, 214, 255, 0.12));
+  border-radius: 24px;
+  margin-bottom: 3rem;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--glow);
 }
 
 .about-hero h1 {
-  font-size: 3rem;
+  font-size: 2.6rem;
   margin-bottom: 1rem;
   font-weight: 800;
 }
 
 .hero-subtitle {
   font-size: 1.25rem;
-  opacity: 0.95;
+  opacity: 0.9;
   max-width: 600px;
   margin: 0 auto;
 }
 
 .about-section {
-  padding: 4rem 2rem;
+  padding: 3rem 2rem;
   margin-bottom: 2rem;
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+  border-radius: 20px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 18px 35px rgba(0,0,0,0.2);
 }
 
 .about-section.alternate {
-  background: var(--card-bg);
-  border-radius: 20px;
-  box-shadow: 0 4px 6px var(--card-shadow);
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
 }
 
 .section-content {
@@ -50,10 +53,10 @@
 
 .about-section h2 {
   color: var(--text-primary);
-  font-size: 2.5rem;
+  font-size: 2.1rem;
   text-align: center;
-  margin-bottom: 2rem;
-  font-weight: 700;
+  margin-bottom: 1.5rem;
+  font-weight: 800;
 }
 
 .about-section p {
@@ -68,22 +71,23 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 2rem;
-  margin-top: 3rem;
+  margin-top: 2rem;
 }
 
 .mvv-card {
-  background: var(--bg-primary);
-  padding: 2.5rem;
-  border-radius: 16px;
+  background: var(--card-bg);
+  padding: 2.2rem;
+  border-radius: 18px;
   text-align: center;
   transition: transform 0.3s ease, box-shadow 0.3s ease;
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.2);
 }
 
 .mvv-card:hover {
   transform: translateY(-8px);
-  box-shadow: 0 12px 24px rgba(102, 126, 234, 0.2);
-  border-color: #667eea;
+  box-shadow: 0 16px 32px rgba(0,0,0,0.3);
+  border-color: var(--border-strong);
 }
 
 .mvv-icon {
@@ -127,22 +131,23 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 1.5rem;
-  margin-top: 3rem;
+  margin-top: 2rem;
 }
 
 .differential-card {
   background: var(--card-bg);
-  padding: 2rem;
-  border-radius: 12px;
+  padding: 1.75rem;
+  border-radius: 14px;
   text-align: center;
   transition: all 0.3s ease;
-  border: 2px solid var(--border-color);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 10px 24px rgba(0,0,0,0.18);
 }
 
 .differential-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 8px 16px var(--card-shadow);
-  border-color: #667eea;
+  box-shadow: 0 14px 30px rgba(0,0,0,0.25);
+  border-color: var(--border-strong);
 }
 
 .differential-icon {
@@ -167,15 +172,17 @@
 
 .about-cta {
   text-align: center;
-  padding: 4rem 2rem;
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-  border-radius: 20px;
-  margin-top: 4rem;
+  padding: 3rem 2rem;
+  background: linear-gradient(135deg, rgba(124, 93, 255, 0.16), rgba(93, 214, 255, 0.12));
+  border-radius: 22px;
+  margin-top: 3rem;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--glow);
 }
 
 .about-cta h2 {
   color: var(--text-primary);
-  font-size: 2.5rem;
+  font-size: 2.1rem;
   margin-bottom: 1rem;
   font-weight: 700;
 }
@@ -190,21 +197,21 @@
 }
 
 .cta-button {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  color: #0b1021;
   border: none;
-  padding: 1rem 3rem;
-  font-size: 1.1rem;
-  font-weight: 600;
-  border-radius: 50px;
+  padding: 0.9rem 2.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  border-radius: 14px;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  box-shadow: var(--glow);
 }
 
 .cta-button:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+  box-shadow: 0 12px 28px rgba(99, 102, 241, 0.35);
 }
 
 @media (max-width: 768px) {
