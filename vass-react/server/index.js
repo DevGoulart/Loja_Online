@@ -695,11 +695,11 @@ app.post('/api/users/change-password', async (req, res) => {
 async function startServer() {
   await ensureDataDir();
   app.listen(PORT, () => {
-    console.log(`🚀 Servidor rodando em http://localhost:${PORT}`);
-    console.log(`📦 API de produtos: http://localhost:${PORT}/api/products`);
-    console.log(`📋 API de pedidos: http://localhost:${PORT}/api/orders`);
-    console.log(`🎟️ API de cupons: http://localhost:${PORT}/api/coupons`);
-    console.log(`🔐 API de autenticação: http://localhost:${PORT}/api/auth`);
+    console.log(`Servidor rodando em http://localhost:${PORT}`);
+    console.log(`API de produtos: http://localhost:${PORT}/api/products`);
+    console.log(`API de pedidos: http://localhost:${PORT}/api/orders`);
+    console.log(`API de cupons: http://localhost:${PORT}/api/coupons`);
+    console.log(`API de autenticação: http://localhost:${PORT}/api/auth`);
   });
 }
 
