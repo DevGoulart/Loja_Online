@@ -25,7 +25,6 @@ const MyOrders = () => {
       ).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
       setOrders(userOrders);
     } catch (error) {
-      console.error('Erro ao carregar pedidos:', error);
       setError(error);
     } finally {
       setLoading(false);

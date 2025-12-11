@@ -53,7 +53,6 @@ const ProductDetail = () => {
       loadRelatedProducts(processedProduct.category);
       loadReviews();
     } catch (error) {
-      console.error('Erro ao carregar produto:', error);
       setError(error);
     } finally {
       setLoading(false);
@@ -68,7 +67,6 @@ const ProductDetail = () => {
         .slice(0, 4);
       setRelatedProducts(related);
     } catch (error) {
-      console.error('Erro ao carregar produtos relacionados:', error);
     }
   };
 

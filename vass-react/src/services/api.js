@@ -56,7 +56,6 @@ const handleResponse = async (response) => {
     errorMessage = ERROR_MESSAGES[response.status] || 'Erro desconhecido';
   }
 
-  // Extrair retry-after do header se for erro 429
   const retryAfter = response.status === 429 
     ? parseInt(response.headers.get('Retry-After') || '5', 10)
     : null;

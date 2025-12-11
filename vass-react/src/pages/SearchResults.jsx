@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
+import Pagination from '../components/Pagination';
 import { Input, Select, Button, LoadingState, ErrorState, EmptyState } from '../components/ui';
 import { api } from '../services/api';
 import './SearchResults.css';
@@ -16,6 +17,8 @@ const SearchResults = () => {
   const [filter, setFilter] = useState('all');
   const [priceRange, setPriceRange] = useState({ min: '', max: '' });
   const [sortBy, setSortBy] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   
   const loadingRef = useRef(false);
   const retryTimeoutRef = useRef(null);
@@ -43,7 +46,6 @@ const SearchResults = () => {
       setProducts(data || []);
       loadingRef.current = false;
     } catch (error) {
-      console.error('Erro ao carregar produtos:', error);
       loadingRef.current = false;
       
       if (error.status === 429) {
@@ -83,6 +85,15 @@ const SearchResults = () => {
     if (sortBy === 'name-desc') return b.name.localeCompare(a.name);
     return 0;
   });
+
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedProducts = filteredProducts.slice(startIndex, endIndex);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query, filter, priceRange.min, priceRange.max, sortBy]);
 
   return (
     <div className="search-results">
@@ -177,11 +188,18 @@ const SearchResults = () => {
             message={query ? `Não encontramos produtos para "${query}". Tente ajustar os filtros ou buscar por outro termo.` : 'Tente ajustar os filtros ou buscar por outro termo.'}
           />
         ) : filteredProducts.length > 0 ? (
-          <div className="products-grid">
-            {filteredProducts.map(product => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            <div className="products-grid">
+              {paginatedProducts.map(product => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          </>
         ) : null}
       </div>
     </div>

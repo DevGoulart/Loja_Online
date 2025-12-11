@@ -36,7 +36,6 @@ export const AuthProvider = ({ children }) => {
       }
       return result;
     } catch (error) {
-      console.error('Erro no login:', error);
       return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);
@@ -52,7 +51,6 @@ export const AuthProvider = ({ children }) => {
       }
       return result;
     } catch (error) {
-      console.error('Erro no registro:', error);
       return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);
@@ -64,7 +62,6 @@ export const AuthProvider = ({ children }) => {
     try {
       return await authService.forgotPassword(email);
     } catch (error) {
-      console.error('Erro ao solicitar recuperação:', error);
       return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);
@@ -76,7 +73,6 @@ export const AuthProvider = ({ children }) => {
     try {
       return await authService.verifyResetCode(email, code);
     } catch (error) {
-      console.error('Erro ao verificar código:', error);
       return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);
@@ -88,7 +84,6 @@ export const AuthProvider = ({ children }) => {
     try {
       return await authService.resetPassword(email, token, newPassword);
     } catch (error) {
-      console.error('Erro ao redefinir senha:', error);
       return { success: false, error: error.message || 'Erro de conexão' };
     } finally {
       setLoading(false);

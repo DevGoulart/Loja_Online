@@ -17,7 +17,6 @@ export const authService = {
         return { success: false, error: response.error || 'Credenciais inválidas' };
       }
     } catch (error) {
-      console.error('Erro no login:', error);
       return { 
         success: false, 
         error: error.message || 'Erro de conexão. Verifique se o servidor está rodando.' 
@@ -39,7 +38,6 @@ export const authService = {
         return { success: false, error: response.error || 'Erro ao criar conta' };
       }
     } catch (error) {
-      console.error('Erro no registro:', error);
       return { 
         success: false, 
         error: error.message || 'Erro de conexão. Verifique se o servidor está rodando.' 
@@ -55,7 +53,6 @@ export const authService = {
         body: JSON.stringify(sanitizedData)
       });
     } catch (error) {
-      console.error('Erro ao solicitar recuperação:', error);
       return { 
         success: false, 
         error: error.message || 'Erro de conexão. Verifique se o servidor está rodando.' 
@@ -71,7 +68,6 @@ export const authService = {
         body: JSON.stringify(sanitizedData)
       });
     } catch (error) {
-      console.error('Erro ao verificar código:', error);
       return { 
         success: false, 
         error: error.message || 'Erro de conexão. Verifique se o servidor está rodando.' 
@@ -87,7 +83,6 @@ export const authService = {
         body: JSON.stringify(sanitizedData)
       });
     } catch (error) {
-      console.error('Erro ao redefinir senha:', error);
       return { 
         success: false, 
         error: error.message || 'Erro de conexão. Verifique se o servidor está rodando.' 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import ProductCard from '../components/ProductCard';
+import Pagination from '../components/Pagination';
 import { Input, Select, Button, LoadingState, ErrorState, EmptyState } from '../components/ui';
 import { api } from '../services/api';
 import './Home.css';
@@ -12,15 +13,15 @@ const Home = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [priceRange, setPriceRange] = useState({ min: '', max: '' });
   const [sortBy, setSortBy] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   
-  // Refs para evitar múltiplas chamadas simultâneas
   const loadingRef = useRef(false);
   const retryTimeoutRef = useRef(null);
 
   useEffect(() => {
     loadProducts();
     
-    // Cleanup: cancelar timeout se componente desmontar
     return () => {
       if (retryTimeoutRef.current) {
         clearTimeout(retryTimeoutRef.current);
@@ -30,7 +31,6 @@ const Home = () => {
 
 
   const loadProducts = async (isRetry = false) => {
-    // Evitar múltiplas chamadas simultâneas
     if (loadingRef.current && !isRetry) {
       return;
     }
@@ -39,25 +39,20 @@ const Home = () => {
       loadingRef.current = true;
       setLoading(true);
       setError(null);
-      console.log('Iniciando carregamento de produtos...');
       const data = await api.getProducts();
-      console.log('Produtos recebidos:', data);
       setProducts(data || []);
       loadingRef.current = false;
     } catch (error) {
-      console.error('Erro ao carregar produtos:', error);
       loadingRef.current = false;
       
-      // Se for erro 429, aguardar antes de permitir retry
       if (error.status === 429) {
-        const retryAfter = error.response?.retryAfter || 5; // 5 segundos por padrão
+        const retryAfter = error.response?.retryAfter || 5;
         setError({
           ...error,
           retryAfter,
           message: `Muitas requisições. Aguarde ${retryAfter} segundos antes de tentar novamente.`
         });
         
-        // Auto-retry após o tempo especificado
         if (retryTimeoutRef.current) {
           clearTimeout(retryTimeoutRef.current);
         }
@@ -86,6 +81,15 @@ const Home = () => {
     if (sortBy === 'name-desc') return b.name.localeCompare(a.name);
     return 0;
   });
+
+  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedProducts = filteredProducts.slice(startIndex, endIndex);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter, searchTerm, priceRange.min, priceRange.max, sortBy]);
 
   const featuredProducts = products.filter(p => p.featured);
   const stats = [
@@ -246,11 +250,18 @@ const Home = () => {
               message="Tente ajustar os filtros ou buscar por outro termo."
             />
           ) : filteredProducts.length > 0 ? (
-            <div className="products-grid">
-              {filteredProducts.map(product => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="products-grid">
+                {paginatedProducts.map(product => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
+            </>
           ) : null}
         </div>
       </section>

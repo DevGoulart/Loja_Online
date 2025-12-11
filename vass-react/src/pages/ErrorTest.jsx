@@ -31,7 +31,7 @@ const ErrorTest = () => {
         {error && (
           <ErrorMessage 
             error={error} 
-            onRetry={() => console.log('Retry clicado')}
+            onRetry={() => {}}
             onDismiss={() => setError(null)}
           />
         )}

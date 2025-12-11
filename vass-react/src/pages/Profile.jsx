@@ -101,7 +101,6 @@ const Profile = () => {
       updateUser(data.user);
       showSuccessModal('Dados pessoais atualizados com sucesso!');
     } catch (error) {
-      console.error(error);
       showErrorModal(error.message || 'Erro ao atualizar dados pessoais.');
     } finally {
       setLoading(false);
@@ -117,7 +116,6 @@ const Profile = () => {
       updateUser(data.user);
       showSuccessModal('Endereço atualizado com sucesso!');
     } catch (error) {
-      console.error(error);
       showErrorModal(error.message || 'Erro ao atualizar endereço.');
     } finally {
       setLoading(false);
@@ -148,7 +146,6 @@ const Profile = () => {
       setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       showSuccessModal('Senha alterada com sucesso!');
     } catch (_error) {
-      console.error(_error);
       showErrorModal('Erro ao conectar com o servidor.');
     } finally {
       setLoading(false);
@@ -208,7 +205,6 @@ const Profile = () => {
       updateUser(data.user);
       showSuccessModal('Foto de perfil atualizada com sucesso!');
     } catch (error) {
-      console.error(error);
       showErrorModal(error.message || 'Erro ao atualizar foto de perfil.');
     } finally {
       setLoading(false);
@@ -224,7 +220,6 @@ const Profile = () => {
       updateUser(data.user);
       showSuccessModal('Método de pagamento atualizado com sucesso!');
     } catch (_error) {
-      console.error(_error);
       showErrorModal('Erro ao conectar com o servidor.');
     } finally {
       setLoading(false);

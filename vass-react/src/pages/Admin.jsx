@@ -67,7 +67,6 @@ const Admin = () => {
         loadAllReviews();
       }
     } catch (error) {
-      console.error('Erro ao carregar dados:', error);
       setError(error);
     } finally {
       setLoading(false);
@@ -92,7 +91,6 @@ const Admin = () => {
       
       setReviews(allReviews.sort((a, b) => new Date(b.date) - new Date(a.date)));
     } catch (error) {
-      console.error('Erro ao carregar avaliações:', error);
     }
   };
 
@@ -191,7 +189,6 @@ const Admin = () => {
       });
       loadData();
     } catch (error) {
-      console.error('Erro ao salvar produto:', error);
       alert('Erro ao salvar produto');
     }
   };
@@ -229,7 +226,6 @@ const Admin = () => {
           loadData();
           setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null });
         } catch (error) {
-          console.error('Erro ao deletar produto:', error);
           alert('Erro ao deletar produto');
         }
       }
@@ -241,7 +237,6 @@ const Admin = () => {
       await api.updateOrder(orderId, { status: newStatus });
       loadData();
     } catch (error) {
-      console.error('Erro ao atualizar status:', error);
       alert('Erro ao atualizar status do pedido');
     }
   };
@@ -257,7 +252,6 @@ const Admin = () => {
           loadData();
           setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null });
         } catch (error) {
-          console.error('Erro ao deletar pedido:', error);
           alert('Erro ao deletar pedido');
         }
       }
@@ -277,7 +271,6 @@ const Admin = () => {
           setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null });
           loadData();
         } catch (error) {
-          console.error('Erro ao deletar avaliação:', error);
           alert('Erro ao deletar avaliação');
         }
       }
@@ -340,7 +333,6 @@ const Admin = () => {
       });
       loadData();
     } catch (error) {
-      console.error('Erro ao salvar cupom:', error);
       alert(`Erro ao salvar cupom: ${error.message || 'Erro desconhecido'}`);
     }
   };
@@ -370,7 +362,6 @@ const Admin = () => {
           loadData();
           setConfirmModal({ isOpen: false, title: '', message: '', onConfirm: null });
         } catch (error) {
-          console.error('Erro ao deletar cupom:', error);
           alert('Erro ao deletar cupom');
         }
       }
@@ -382,7 +373,6 @@ const Admin = () => {
       await api.updateCoupon(id, { active: !currentStatus });
       loadData();
     } catch (error) {
-      console.error('Erro ao atualizar status do cupom:', error);
       alert('Erro ao atualizar status do cupom');
     }
   };

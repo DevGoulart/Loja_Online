@@ -94,7 +94,6 @@ const Checkout = () => {
       setAppliedCoupon(coupon);
       setCouponError('');
     } catch (_error) {
-      console.error('Erro ao aplicar cupom:', _error);
       setCouponError('Cupom inválido ou inativo');
       setAppliedCoupon(null);
     } finally {
@@ -146,14 +145,11 @@ const Checkout = () => {
         paymentMethod: formData.paymentMethod
       };
       
-      console.log('Enviando pedido:', order);
       const response = await api.createOrder(order);
-      console.log('Resposta do servidor:', response);
       
       clearCart();
       navigate('/order-success');
     } catch (_error) {
-      console.error('Erro detalhado:', _error);
       const errorMessage = _error.message || 'Erro ao processar pedido. Tente novamente.';
       alert(errorMessage);
     } finally {

@@ -120,14 +120,11 @@ a {
   scrollbar-color: var(--accent-1) var(--bg-secondary);
 }
 
-/* Melhorias de responsividade e acessibilidade */
 @media (max-width: 768px) {
-  /* Melhorar legibilidade em telas pequenas */
   body {
     -webkit-text-size-adjust: 100%;
   }
 
-  /* Prevenir zoom em inputs no iOS */
   input[type="text"],
   input[type="email"],
   input[type="password"],
@@ -139,7 +136,6 @@ a {
   }
 }
 
-/* Melhorias de performance em mobile */
 @media (max-width: 768px) {
   button,
   a {

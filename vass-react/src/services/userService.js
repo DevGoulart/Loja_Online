@@ -11,7 +11,6 @@ export const userService = {
         body: JSON.stringify(sanitizedData)
       });
     } catch (error) {
-      console.error('Erro ao atualizar usuário:', error);
       throw error;
     }
   },
@@ -24,7 +23,6 @@ export const userService = {
         body: JSON.stringify(sanitizedData)
       });
     } catch (error) {
-      console.error('Erro ao alterar senha:', error);
       throw error;
     }
   }

@@ -71,7 +71,6 @@ export const CartProvider = ({ children }) => {
 
       return cartArray;
     } catch (error) {
-      console.error('Erro ao buscar produtos do carrinho:', error);
       return [];
     }
   }, []);
@@ -110,7 +109,6 @@ export const CartProvider = ({ children }) => {
         }
       }
     } catch (error) {
-      console.error('Erro ao carregar carrinho:', error);
       const localCart = loadCartFromLocalStorage(user.id);
       setCart(Array.isArray(localCart) && localCart.length > 0 ? localCart : []);
     } finally {
@@ -142,7 +140,6 @@ export const CartProvider = ({ children }) => {
       const cartObject = convertCartArrayToObject(cartArray);
       await cartService.saveCart(user.id, cartObject);
     } catch (error) {
-      console.error('Erro ao salvar carrinho:', error);
       saveCartToLocalStorage(cartArray, user.id);
     }
   }, [user?.id, saveCartToLocalStorage, convertCartArrayToObject]);
@@ -191,7 +188,6 @@ export const CartProvider = ({ children }) => {
       try {
         await cartService.clearCart(user.id);
       } catch (error) {
-        console.error('Erro ao limpar carrinho:', error);
       }
       localStorage.removeItem(getCartKey(user.id));
     } else {

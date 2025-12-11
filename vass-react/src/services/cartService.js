@@ -8,7 +8,6 @@ export const cartService = {
       const data = await fetchWithTimeout(`${API_URL}/cart/${userId}`);
       return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
     } catch (error) {
-      console.error('Erro ao carregar carrinho:', error);
       if (error.status === 404) {
         return {};
       }
@@ -31,7 +30,6 @@ export const cartService = {
         body: JSON.stringify({ items: sanitizedItems })
       });
     } catch (error) {
-      console.error('Erro ao salvar carrinho:', error);
       throw error;
     }
   },
@@ -42,7 +40,6 @@ export const cartService = {
         method: 'DELETE'
       });
     } catch (error) {
-      console.error('Erro ao limpar carrinho:', error);
       throw error;
     }
   }
