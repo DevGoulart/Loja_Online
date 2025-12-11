@@ -282,18 +282,17 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 0.75rem;
-  padding: 1rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  background: var(--surface);
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.16);
+  padding: 0;
   width: 100%;
   min-width: 0;
+  align-items: center;
 }
 
 .search-box {
   width: 100%;
   min-width: 0;
+  display: flex;
+  align-items: center;
 }
 
 .search-input,
@@ -352,9 +351,19 @@
   font-weight: 600;
 }
 
-.sort-select,
-.sort-select .select-field,
-.sort-select select {
+.sort-select {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.sort-select .select-group {
+  margin: 0;
+  width: 100%;
+}
+
+.sort-select .select-field {
   padding: 0.9rem 1rem;
   padding-right: 2.5rem;
   border: 1px solid var(--input-border);
@@ -375,9 +384,7 @@
   background-color: var(--input-bg);
 }
 
-.sort-select:focus,
-.sort-select .select-field:focus,
-.sort-select select:focus {
+.sort-select .select-field:focus {
   outline: none;
   border-color: var(--accent-2);
   box-shadow: 0 0 0 3px rgba(93, 214, 255, 0.15);
