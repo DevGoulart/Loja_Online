@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
 import { Input, Select, Button, LoadingState, ErrorState, EmptyState } from '../components/ui';
 import { api } from '../services/api';
 import './Home.css';
 
 const Home = () => {
-  const location = useLocation();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -30,13 +28,6 @@ const Home = () => {
     };
   }, []);
 
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const searchParam = params.get('search');
-    if (searchParam) {
-      setSearchTerm(searchParam);
-    }
-  }, [location.search]);
 
   const loadProducts = async (isRetry = false) => {
     // Evitar múltiplas chamadas simultâneas

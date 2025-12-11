@@ -70,7 +70,7 @@ const Footer = () => {
 
       <div className="footer-bottom">
         <p>© 2025 VassCommerceV2. Todos os direitos reservados.</p>
-        <p>Desenvolvido com ❤️ por VassCommerceV2 Team</p>
+        <p>Desenvolvido pelo VassCommerce Team</p>
       </div>
     </footer>
   );
