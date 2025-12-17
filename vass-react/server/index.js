@@ -6,12 +6,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { body, validationResult } from 'express-validator';
 import hpp from 'hpp';
-import { fileURLToPath } from 'url';
-import { dirname, join } from 'path';
-import fs from 'fs/promises';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+import { getDB, initDB } from './database.js';
 
 const app = express();
 const PORT = 3001;
@@ -46,156 +41,283 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 app.use('/api/', limiter);
-
 app.use(hpp());
 
-const DATA_DIR = join(__dirname, 'data');
-const PRODUCTS_FILE = join(DATA_DIR, 'products.json');
-const ORDERS_FILE = join(DATA_DIR, 'orders.json');
-const COUPONS_FILE = join(DATA_DIR, 'coupons.json');
-const USERS_FILE = join(DATA_DIR, 'users.json');
-const PASSWORD_RESETS_FILE = join(DATA_DIR, 'password_resets.json');
-const CARTS_FILE = join(DATA_DIR, 'carts.json');
-async function ensureDataDir() {
-  try {
-    await fs.access(DATA_DIR);
-  } catch {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-  }
-}
-async function readJSON(filePath, defaultValue = []) {
-  try {
-    const data = await fs.readFile(filePath, 'utf-8');
-    return JSON.parse(data);
-  } catch {
-    return defaultValue;
-  }
-}
-async function writeJSON(filePath, data) {
-  await fs.writeFile(filePath, JSON.stringify(data, null, 2));
-}
+// ==================== PRODUTOS ====================
+
 app.get('/api/products', async (req, res) => {
   try {
-    const products = await readJSON(PRODUCTS_FILE, []);
-    res.status(200).json(products);
+    const db = await getDB();
+    const products = await db.all(`
+      SELECT p.*, 
+        GROUP_CONCAT(DISTINCT pi.id || ':' || pi.imageUrl || ':' || pi.displayOrder) as images,
+        GROUP_CONCAT(DISTINCT pv.id || ':' || pv.videoUrl || ':' || pv.displayOrder) as videos
+      FROM products p
+      LEFT JOIN product_images pi ON p.id = pi.productId
+      LEFT JOIN product_videos pv ON p.id = pv.productId
+      GROUP BY p.id
+      ORDER BY p.createdAt DESC
+    `);
+
+    // Formatar produtos com imagens e vídeos
+    const formattedProducts = products.map(product => {
+      const images = {};
+      const videos = {};
+
+      if (product.images) {
+        product.images.split(',').forEach(img => {
+          const [id, url, order] = img.split(':');
+          images[order] = url;
+        });
+      }
+
+      if (product.videos) {
+        product.videos.split(',').forEach(vid => {
+          const [id, url, order] = vid.split(':');
+          videos[order] = url;
+        });
+      }
+
+      const { images: _, videos: __, ...productData } = product;
+      return {
+        ...productData,
+        images,
+        videos,
+        featured: Boolean(productData.featured)
+      };
+    });
+
+    res.status(200).json(formattedProducts);
   } catch (error) {
+    console.error('Erro ao buscar produtos:', error);
     res.status(500).json({ error: 'Erro ao buscar produtos', status: 500 });
   }
 });
+
 app.get('/api/products/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     
     if (isNaN(id)) {
-      return res.status(400).json({ 
-        error: 'ID inválido',
-        status: 400 
-      });
+      return res.status(400).json({ error: 'ID inválido', status: 400 });
     }
 
-    const products = await readJSON(PRODUCTS_FILE, []);
-    const product = products.find(p => p.id === id);
+    const db = await getDB();
+    const product = await db.get('SELECT * FROM products WHERE id = ?', [id]);
     
     if (!product) {
-      return res.status(404).json({ 
-        error: 'Produto não encontrado',
-        status: 404 
-      });
+      return res.status(404).json({ error: 'Produto não encontrado', status: 404 });
     }
-    
-    res.json(product);
+
+    // Buscar imagens e vídeos
+    const images = await db.all('SELECT * FROM product_images WHERE productId = ? ORDER BY displayOrder', [id]);
+    const videos = await db.all('SELECT * FROM product_videos WHERE productId = ? ORDER BY displayOrder', [id]);
+
+    const imagesObj = {};
+    images.forEach((img, index) => {
+      imagesObj[img.displayOrder || index] = img.imageUrl;
+    });
+
+    const videosObj = {};
+    videos.forEach((vid, index) => {
+      videosObj[vid.displayOrder || index] = vid.videoUrl;
+    });
+
+    res.json({
+      ...product,
+      images: imagesObj,
+      videos: videosObj,
+      featured: Boolean(product.featured)
+    });
   } catch (error) {
+    console.error('Erro ao buscar produto:', error);
     res.status(500).json({ error: 'Erro ao buscar produto', status: 500 });
   }
 });
+
 app.post('/api/products', async (req, res) => {
   try {
     if (!req.body.name || !req.body.price) {
-      return res.status(400).json({ 
-        error: 'Nome e preço são obrigatórios',
-        status: 400 
-      });
+      return res.status(400).json({ error: 'Nome e preço são obrigatórios', status: 400 });
     }
 
-    const products = await readJSON(PRODUCTS_FILE, []);
-    const newProduct = {
-      id: products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1,
-      ...req.body,
-      createdAt: new Date().toISOString()
-    };
-    products.push(newProduct);
-    await writeJSON(PRODUCTS_FILE, products);
-    res.status(201).json(newProduct);
+    const db = await getDB();
+    const result = await db.run(
+      `INSERT INTO products (name, description, price, image, category, stock, featured, discount, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        req.body.name,
+        req.body.description || '',
+        req.body.price,
+        req.body.image || '',
+        req.body.category || '',
+        req.body.stock || 0,
+        req.body.featured ? 1 : 0,
+        req.body.discount || 0,
+        new Date().toISOString(),
+        new Date().toISOString()
+      ]
+    );
+
+    // Inserir imagens se fornecidas
+    if (req.body.images && typeof req.body.images === 'object') {
+      for (const [order, imageUrl] of Object.entries(req.body.images)) {
+        await db.run(
+          'INSERT INTO product_images (productId, imageUrl, displayOrder) VALUES (?, ?, ?)',
+          [result.lastID, imageUrl, parseInt(order)]
+        );
+      }
+    }
+
+    // Inserir vídeos se fornecidos
+    if (req.body.videos && typeof req.body.videos === 'object') {
+      for (const [order, videoUrl] of Object.entries(req.body.videos)) {
+        await db.run(
+          'INSERT INTO product_videos (productId, videoUrl, displayOrder) VALUES (?, ?, ?)',
+          [result.lastID, videoUrl, parseInt(order)]
+        );
+      }
+    }
+
+    const newProduct = await db.get('SELECT * FROM products WHERE id = ?', [result.lastID]);
+    res.status(201).json({ ...newProduct, featured: Boolean(newProduct.featured) });
   } catch (error) {
+    console.error('Erro ao criar produto:', error);
     res.status(500).json({ error: 'Erro ao criar produto', status: 500 });
   }
 });
+
 app.put('/api/products/:id', async (req, res) => {
   try {
-    const products = await readJSON(PRODUCTS_FILE, []);
-    const index = products.findIndex(p => p.id === parseInt(req.params.id));
-    if (index === -1) {
+    const id = parseInt(req.params.id);
+    const db = await getDB();
+    
+    const product = await db.get('SELECT * FROM products WHERE id = ?', [id]);
+    if (!product) {
       return res.status(404).json({ error: 'Produto não encontrado' });
     }
-    products[index] = {
-      ...products[index],
-      ...req.body,
-      id: products[index].id,
-      updatedAt: new Date().toISOString()
-    };
-    await writeJSON(PRODUCTS_FILE, products);
-    res.json(products[index]);
+
+    await db.run(
+      `UPDATE products SET 
+        name = ?, description = ?, price = ?, image = ?, category = ?, 
+        stock = ?, featured = ?, discount = ?, updatedAt = ?
+       WHERE id = ?`,
+      [
+        req.body.name || product.name,
+        req.body.description !== undefined ? req.body.description : product.description,
+        req.body.price !== undefined ? req.body.price : product.price,
+        req.body.image !== undefined ? req.body.image : product.image,
+        req.body.category !== undefined ? req.body.category : product.category,
+        req.body.stock !== undefined ? req.body.stock : product.stock,
+        req.body.featured !== undefined ? (req.body.featured ? 1 : 0) : product.featured,
+        req.body.discount !== undefined ? req.body.discount : product.discount,
+        new Date().toISOString(),
+        id
+      ]
+    );
+
+    // Atualizar imagens se fornecidas
+    if (req.body.images && typeof req.body.images === 'object') {
+      await db.run('DELETE FROM product_images WHERE productId = ?', [id]);
+      for (const [order, imageUrl] of Object.entries(req.body.images)) {
+        await db.run(
+          'INSERT INTO product_images (productId, imageUrl, displayOrder) VALUES (?, ?, ?)',
+          [id, imageUrl, parseInt(order)]
+        );
+      }
+    }
+
+    // Atualizar vídeos se fornecidos
+    if (req.body.videos && typeof req.body.videos === 'object') {
+      await db.run('DELETE FROM product_videos WHERE productId = ?', [id]);
+      for (const [order, videoUrl] of Object.entries(req.body.videos)) {
+        await db.run(
+          'INSERT INTO product_videos (productId, videoUrl, displayOrder) VALUES (?, ?, ?)',
+          [id, videoUrl, parseInt(order)]
+        );
+      }
+    }
+
+    const updatedProduct = await db.get('SELECT * FROM products WHERE id = ?', [id]);
+    res.json({ ...updatedProduct, featured: Boolean(updatedProduct.featured) });
   } catch (error) {
+    console.error('Erro ao atualizar produto:', error);
     res.status(500).json({ error: 'Erro ao atualizar produto' });
   }
 });
+
 app.delete('/api/products/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     
     if (isNaN(id)) {
-      return res.status(400).json({ 
-        error: 'ID inválido',
-        status: 400 
-      });
+      return res.status(400).json({ error: 'ID inválido', status: 400 });
     }
 
-    const products = await readJSON(PRODUCTS_FILE, []);
-    const filteredProducts = products.filter(p => p.id !== id); 
+    const db = await getDB();
+    const product = await db.get('SELECT * FROM products WHERE id = ?', [id]);
     
-    if (products.length === filteredProducts.length) {
-      return res.status(404).json({ 
-        error: 'Produto não encontrado',
-        status: 404 
-      });
+    if (!product) {
+      return res.status(404).json({ error: 'Produto não encontrado', status: 404 });
     }
-    
-    await writeJSON(PRODUCTS_FILE, filteredProducts);
+
+    await db.run('DELETE FROM products WHERE id = ?', [id]);
     res.status(200).json({ message: 'Produto removido com sucesso' });
   } catch (error) {
+    console.error('Erro ao remover produto:', error);
     res.status(500).json({ error: 'Erro ao remover produto', status: 500 });
   }
 });
+
+// ==================== PEDIDOS ====================
+
 app.get('/api/orders', async (req, res) => {
   try {
-    const orders = await readJSON(ORDERS_FILE, []);
-    res.json(orders);
+    const db = await getDB();
+    const orders = await db.all('SELECT * FROM orders ORDER BY createdAt DESC');
+    
+    // Buscar itens de cada pedido
+    const ordersWithItems = await Promise.all(
+      orders.map(async (order) => {
+        const items = await db.all('SELECT * FROM order_items WHERE orderId = ?', [order.id]);
+        return {
+          ...order,
+          items,
+          shippingAddress: order.shippingAddress ? JSON.parse(order.shippingAddress) : null
+        };
+      })
+    );
+
+    res.json(ordersWithItems);
   } catch (error) {
+    console.error('Erro ao buscar pedidos:', error);
     res.status(500).json({ error: 'Erro ao buscar pedidos' });
   }
 });
+
 app.get('/api/orders/:id', async (req, res) => {
   try {
-    const orders = await readJSON(ORDERS_FILE, []);
-    const order = orders.find(o => o.id === parseInt(req.params.id));
+    const id = parseInt(req.params.id);
+    const db = await getDB();
+    
+    const order = await db.get('SELECT * FROM orders WHERE id = ?', [id]);
     if (!order) {
       return res.status(404).json({ error: 'Pedido não encontrado' });
     }
-    res.json(order);
+
+    const items = await db.all('SELECT * FROM order_items WHERE orderId = ?', [id]);
+    
+    res.json({
+      ...order,
+      items,
+      shippingAddress: order.shippingAddress ? JSON.parse(order.shippingAddress) : null
+    });
   } catch (error) {
+    console.error('Erro ao buscar pedido:', error);
     res.status(500).json({ error: 'Erro ao buscar pedido' });
   }
 });
+
 app.post('/api/orders', async (req, res) => {
   try {
     console.log('📦 Recebendo pedido');
@@ -204,166 +326,248 @@ app.post('/api/orders', async (req, res) => {
     if (!Array.isArray(items)) {
       items = Object.values(items);
     }
-    
-    const orders = await readJSON(ORDERS_FILE, []);
-    const products = await readJSON(PRODUCTS_FILE, []);
-    
-    const newOrder = {
-      id: orders.length > 0 ? Math.max(...orders.map(o => o.id)) + 1 : 1,
-      ...req.body,
-      items: items,
-      status: 'pending',
-      createdAt: new Date().toISOString()
-    };
-    
-    console.log('✅ Pedido ID:', newOrder.id);
-    
-    for (const item of items) {
-      const productIndex = products.findIndex(p => p.id === item.productId);
-      if (productIndex !== -1) {
-        products[productIndex].stock = Math.max(0, products[productIndex].stock - item.quantity);
-      }
-    }
-    await writeJSON(PRODUCTS_FILE, products);
-    
-    orders.push(newOrder);
-    await writeJSON(ORDERS_FILE, orders);
 
+    const db = await getDB();
+    
+    // Criar o pedido
+    const result = await db.run(
+      `INSERT INTO orders (userId, total, status, paymentMethod, shippingAddress, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        req.body.userId,
+        req.body.total,
+        'pending',
+        req.body.paymentMethod || '',
+        JSON.stringify(req.body.shippingAddress),
+        new Date().toISOString(),
+        new Date().toISOString()
+      ]
+    );
+
+    const orderId = result.lastID;
+    console.log('✅ Pedido ID:', orderId);
+
+    // Inserir itens do pedido e atualizar estoque
+    for (const item of items) {
+      await db.run(
+        `INSERT INTO order_items (orderId, productId, productName, quantity, price)
+         VALUES (?, ?, ?, ?, ?)`,
+        [orderId, item.productId, item.productName, item.quantity, item.price]
+      );
+
+      // Atualizar estoque
+      await db.run(
+        'UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?',
+        [item.quantity, item.productId]
+      );
+    }
+
+    // Processar cupom se fornecido
     if (req.body.coupon) {
-      const coupons = await readJSON(COUPONS_FILE, []);
-      const couponIndex = coupons.findIndex(c => c.code === req.body.coupon);
+      const coupon = await db.get('SELECT * FROM coupons WHERE code = ? AND active = 1', [req.body.coupon]);
       
-      if (couponIndex !== -1) {
-        coupons[couponIndex].usedCount = (coupons[couponIndex].usedCount || 0) + 1;
-        
-        if (coupons[couponIndex].usageLimit && 
-            coupons[couponIndex].usedCount >= coupons[couponIndex].usageLimit) {
-          coupons[couponIndex].active = false;
+      if (coupon) {
+        await db.run(
+          'UPDATE coupons SET usedCount = usedCount + 1 WHERE id = ?',
+          [coupon.id]
+        );
+
+        // Desativar cupom se atingir o limite
+        if (coupon.usageLimit && (coupon.usedCount + 1) >= coupon.usageLimit) {
+          await db.run('UPDATE coupons SET active = 0 WHERE id = ?', [coupon.id]);
         }
-        
-        await writeJSON(COUPONS_FILE, coupons);
       }
     }
+
+    const newOrder = await db.get('SELECT * FROM orders WHERE id = ?', [orderId]);
+    const orderItems = await db.all('SELECT * FROM order_items WHERE orderId = ?', [orderId]);
 
     console.log('✅ Salvo com sucesso');
-    res.status(201).json(newOrder);
+    res.status(201).json({
+      ...newOrder,
+      items: orderItems,
+      shippingAddress: newOrder.shippingAddress ? JSON.parse(newOrder.shippingAddress) : null
+    });
   } catch (error) {
     console.error('❌ Erro:', error.message);
     res.status(500).json({ error: 'Erro ao criar pedido', details: error.message });
   }
 });
+
 app.put('/api/orders/:id', async (req, res) => {
   try {
-    const orders = await readJSON(ORDERS_FILE, []);
-    const index = orders.findIndex(o => o.id === parseInt(req.params.id));
-    if (index === -1) {
+    const id = parseInt(req.params.id);
+    const db = await getDB();
+    
+    const order = await db.get('SELECT * FROM orders WHERE id = ?', [id]);
+    if (!order) {
       return res.status(404).json({ error: 'Pedido não encontrado' });
     }
-    orders[index] = {
-      ...orders[index],
-      ...req.body,
-      id: orders[index].id,
-      updatedAt: new Date().toISOString()
-    };
-    await writeJSON(ORDERS_FILE, orders);
-    res.json(orders[index]);
+
+    await db.run(
+      `UPDATE orders SET status = ?, updatedAt = ? WHERE id = ?`,
+      [req.body.status || order.status, new Date().toISOString(), id]
+    );
+
+    const updatedOrder = await db.get('SELECT * FROM orders WHERE id = ?', [id]);
+    const items = await db.all('SELECT * FROM order_items WHERE orderId = ?', [id]);
+
+    res.json({
+      ...updatedOrder,
+      items,
+      shippingAddress: updatedOrder.shippingAddress ? JSON.parse(updatedOrder.shippingAddress) : null
+    });
   } catch (error) {
+    console.error('Erro ao atualizar pedido:', error);
     res.status(500).json({ error: 'Erro ao atualizar pedido' });
   }
 });
 
 app.delete('/api/orders/:id', async (req, res) => {
   try {
-    const orders = await readJSON(ORDERS_FILE, []);
-    const filteredOrders = orders.filter(o => o.id !== parseInt(req.params.id));
+    const id = parseInt(req.params.id);
+    const db = await getDB();
     
-    if (orders.length === filteredOrders.length) {
+    const order = await db.get('SELECT * FROM orders WHERE id = ?', [id]);
+    if (!order) {
       return res.status(404).json({ error: 'Pedido não encontrado' });
     }
-    
-    await writeJSON(ORDERS_FILE, filteredOrders);
+
+    await db.run('DELETE FROM orders WHERE id = ?', [id]);
     res.json({ message: 'Pedido deletado com sucesso' });
   } catch (error) {
+    console.error('Erro ao deletar pedido:', error);
     res.status(500).json({ error: 'Erro ao deletar pedido' });
   }
 });
 
+// ==================== CUPONS ====================
+
 app.get('/api/coupons', async (req, res) => {
   try {
-    const coupons = await readJSON(COUPONS_FILE, []);
-    res.json(coupons);
+    const db = await getDB();
+    const coupons = await db.all('SELECT * FROM coupons ORDER BY createdAt DESC');
+    const formattedCoupons = coupons.map(c => ({ ...c, active: Boolean(c.active) }));
+    res.json(formattedCoupons);
   } catch (error) {
+    console.error('Erro ao buscar cupons:', error);
     res.status(500).json({ error: 'Erro ao buscar cupons' });
   }
 });
 
 app.get('/api/coupons/:code', async (req, res) => {
   try {
-    const coupons = await readJSON(COUPONS_FILE, []);
-    const coupon = coupons.find(c => c.code === req.params.code.toUpperCase() && c.active);
+    const db = await getDB();
+    const coupon = await db.get(
+      'SELECT * FROM coupons WHERE code = ? AND active = 1',
+      [req.params.code.toUpperCase()]
+    );
+    
     if (!coupon) {
       return res.status(404).json({ error: 'Cupom não encontrado ou inativo' });
     }
-    res.json(coupon);
+    
+    res.json({ ...coupon, active: Boolean(coupon.active) });
   } catch (error) {
+    console.error('Erro ao buscar cupom:', error);
     res.status(500).json({ error: 'Erro ao buscar cupom' });
   }
 });
 
 app.post('/api/coupons', async (req, res) => {
   try {
-    const coupons = await readJSON(COUPONS_FILE, []);
-    const newCoupon = {
-      id: coupons.length > 0 ? Math.max(...coupons.map(c => c.id)) + 1 : 1,
-      ...req.body,
-      code: req.body.code.toUpperCase(),
-      createdAt: new Date().toISOString()
-    };
-    coupons.push(newCoupon);
-    await writeJSON(COUPONS_FILE, coupons);
-    res.status(201).json(newCoupon);
+    const db = await getDB();
+    const result = await db.run(
+      `INSERT INTO coupons (code, discount, expiryDate, usageLimit, usedCount, active, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        req.body.code.toUpperCase(),
+        req.body.discount,
+        req.body.expiryDate || null,
+        req.body.usageLimit || null,
+        0,
+        1,
+        new Date().toISOString()
+      ]
+    );
+
+    const newCoupon = await db.get('SELECT * FROM coupons WHERE id = ?', [result.lastID]);
+    res.status(201).json({ ...newCoupon, active: Boolean(newCoupon.active) });
   } catch (error) {
+    console.error('Erro ao criar cupom:', error);
     res.status(500).json({ error: 'Erro ao criar cupom' });
   }
 });
 
 app.put('/api/coupons/:id', async (req, res) => {
   try {
-    const coupons = await readJSON(COUPONS_FILE, []);
-    const index = coupons.findIndex(c => c.id === parseInt(req.params.id));
-    if (index === -1) {
+    const id = parseInt(req.params.id);
+    const db = await getDB();
+    
+    const coupon = await db.get('SELECT * FROM coupons WHERE id = ?', [id]);
+    if (!coupon) {
       return res.status(404).json({ error: 'Cupom não encontrado' });
     }
-    coupons[index] = {
-      ...coupons[index],
-      ...req.body,
-      id: coupons[index].id,
-      updatedAt: new Date().toISOString()
-    };
-    await writeJSON(COUPONS_FILE, coupons);
-    res.json(coupons[index]);
+
+    await db.run(
+      `UPDATE coupons SET 
+        code = ?, discount = ?, expiryDate = ?, usageLimit = ?, active = ?
+       WHERE id = ?`,
+      [
+        req.body.code !== undefined ? req.body.code.toUpperCase() : coupon.code,
+        req.body.discount !== undefined ? req.body.discount : coupon.discount,
+        req.body.expiryDate !== undefined ? req.body.expiryDate : coupon.expiryDate,
+        req.body.usageLimit !== undefined ? req.body.usageLimit : coupon.usageLimit,
+        req.body.active !== undefined ? (req.body.active ? 1 : 0) : coupon.active,
+        id
+      ]
+    );
+
+    const updatedCoupon = await db.get('SELECT * FROM coupons WHERE id = ?', [id]);
+    res.json({ ...updatedCoupon, active: Boolean(updatedCoupon.active) });
   } catch (error) {
+    console.error('Erro ao atualizar cupom:', error);
     res.status(500).json({ error: 'Erro ao atualizar cupom' });
   }
 });
 
 app.delete('/api/coupons/:id', async (req, res) => {
   try {
-    const coupons = await readJSON(COUPONS_FILE, []);
-    const filteredCoupons = coupons.filter(c => c.id !== parseInt(req.params.id));
-    await writeJSON(COUPONS_FILE, filteredCoupons);
+    const id = parseInt(req.params.id);
+    const db = await getDB();
+    
+    await db.run('DELETE FROM coupons WHERE id = ?', [id]);
     res.json({ message: 'Cupom deletado com sucesso' });
   } catch (error) {
+    console.error('Erro ao deletar cupom:', error);
     res.status(500).json({ error: 'Erro ao deletar cupom' });
   }
 });
 
+// ==================== CARRINHO ====================
+
 app.get('/api/cart/:userId', async (req, res) => {
   try {
-    const carts = await readJSON(CARTS_FILE, []);
-    const userCart = carts.find(c => c.userId === parseInt(req.params.userId));
-    res.json(userCart?.items || {});
+    const userId = parseInt(req.params.userId);
+    const db = await getDB();
+    
+    const cart = await db.get('SELECT * FROM carts WHERE userId = ?', [userId]);
+    
+    if (!cart) {
+      return res.json({});
+    }
+
+    const items = await db.all('SELECT * FROM cart_items WHERE cartId = ?', [cart.id]);
+    
+    // Converter para o formato esperado pelo frontend: { productId: quantity }
+    const cartItems = {};
+    for (const item of items) {
+      cartItems[item.productId] = item.quantity;
+    }
+
+    res.json(cartItems);
   } catch (error) {
+    console.error('Erro ao buscar carrinho:', error);
     res.status(500).json({ error: 'Erro ao buscar carrinho' });
   }
 });
@@ -375,22 +579,39 @@ app.post('/api/cart/:userId', async (req, res) => {
       ? req.body.items
       : {};
     
-    const carts = await readJSON(CARTS_FILE, []);
-    const cartIndex = carts.findIndex(c => c.userId === userId);
+    const db = await getDB();
     
-    if (cartIndex === -1) {
-      carts.push({
-        userId: userId,
-        items: items,
-        updatedAt: new Date().toISOString()
-      });
+    // Buscar ou criar carrinho
+    let cart = await db.get('SELECT * FROM carts WHERE userId = ?', [userId]);
+    
+    if (!cart) {
+      const result = await db.run(
+        'INSERT INTO carts (userId, updatedAt) VALUES (?, ?)',
+        [userId, new Date().toISOString()]
+      );
+      cart = await db.get('SELECT * FROM carts WHERE id = ?', [result.lastID]);
     } else {
-      carts[cartIndex].items = items;
-      carts[cartIndex].updatedAt = new Date().toISOString();
+      await db.run(
+        'UPDATE carts SET updatedAt = ? WHERE id = ?',
+        [new Date().toISOString(), cart.id]
+      );
     }
-    
-    await writeJSON(CARTS_FILE, carts);
-    res.json({ message: 'Carrinho atualizado com sucesso', items: items });
+
+    // Limpar itens existentes
+    await db.run('DELETE FROM cart_items WHERE cartId = ?', [cart.id]);
+
+    // Inserir novos itens
+    for (const [productId, item] of Object.entries(items)) {
+      const quantity = item?.quantity || item || 1; // Garantir que quantity tem um valor
+      if (quantity > 0) {
+        await db.run(
+          'INSERT INTO cart_items (cartId, productId, quantity) VALUES (?, ?, ?)',
+          [cart.id, parseInt(productId), parseInt(quantity)]
+        );
+      }
+    }
+
+    res.json({ message: 'Carrinho atualizado com sucesso', items });
   } catch (error) {
     console.error('Erro ao atualizar carrinho:', error);
     res.status(500).json({ error: 'Erro ao atualizar carrinho' });
@@ -399,14 +620,22 @@ app.post('/api/cart/:userId', async (req, res) => {
 
 app.delete('/api/cart/:userId', async (req, res) => {
   try {
-    const carts = await readJSON(CARTS_FILE, []);
-    const filteredCarts = carts.filter(c => c.userId !== parseInt(req.params.userId));
-    await writeJSON(CARTS_FILE, filteredCarts);
+    const userId = parseInt(req.params.userId);
+    const db = await getDB();
+    
+    const cart = await db.get('SELECT * FROM carts WHERE userId = ?', [userId]);
+    if (cart) {
+      await db.run('DELETE FROM cart_items WHERE cartId = ?', [cart.id]);
+    }
+
     res.json({ message: 'Carrinho limpo com sucesso' });
   } catch (error) {
+    console.error('Erro ao limpar carrinho:', error);
     res.status(500).json({ error: 'Erro ao limpar carrinho' });
   }
 });
+
+// ==================== AUTENTICAÇÃO ====================
 
 app.post('/api/auth/register', 
   authLimiter,
@@ -422,14 +651,18 @@ app.post('/api/auth/register',
     if (!errors.isEmpty()) {
       return res.status(400).json({ errors: errors.array() });
     }
+
     const { name, email, password, phone } = req.body;
     
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Nome, email e senha são obrigatórios' });
     }
     
-    const users = await readJSON(USERS_FILE, []);
-    const existingUser = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    const db = await getDB();
+    const existingUser = await db.get(
+      'SELECT * FROM users WHERE LOWER(email) = LOWER(?)',
+      [email.trim()]
+    );
     
     if (existingUser) {
       return res.status(400).json({ error: 'Email já cadastrado' });
@@ -437,20 +670,23 @@ app.post('/api/auth/register',
     
     const hashedPassword = await bcrypt.hash(password, 10);
     
-    const newUser = {
-      id: users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1,
-      name: name.trim(),
-      email: email.toLowerCase().trim(),
-      password: hashedPassword,
-      phone: phone || '',
-      role: 'customer',
-      createdAt: new Date().toISOString()
-    };
-    
-    users.push(newUser);
-    await writeJSON(USERS_FILE, users);
-    
+    const result = await db.run(
+      `INSERT INTO users (name, email, password, phone, role, createdAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        name.trim(),
+        email.toLowerCase().trim(),
+        hashedPassword,
+        phone || '',
+        'customer',
+        new Date().toISOString(),
+        new Date().toISOString()
+      ]
+    );
+
+    const newUser = await db.get('SELECT * FROM users WHERE id = ?', [result.lastID]);
     const { password: _, ...userWithoutPassword } = newUser;
+    
     res.status(201).json({ success: true, user: userWithoutPassword });
   } catch (error) {
     console.error('Erro no registro:', error);
@@ -470,14 +706,18 @@ app.post('/api/auth/login',
     if (!errors.isEmpty()) {
       return res.status(400).json({ errors: errors.array() });
     }
+
     const { email, password } = req.body;
     
     if (!email || !password) {
       return res.status(400).json({ error: 'Email e senha são obrigatórios' });
     }
     
-    const users = await readJSON(USERS_FILE, []);
-    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    const db = await getDB();
+    const user = await db.get(
+      'SELECT * FROM users WHERE LOWER(email) = LOWER(?)',
+      [email.trim()]
+    );
     
     if (!user) {
       return res.status(401).json({ error: 'Email ou senha incorretos' });
@@ -505,34 +745,38 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       return res.status(400).json({ error: 'Email é obrigatório' });
     }
     
-    const users = await readJSON(USERS_FILE, []);
-    const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    const db = await getDB();
+    const user = await db.get(
+      'SELECT * FROM users WHERE LOWER(email) = LOWER(?)',
+      [email.trim()]
+    );
     
     if (!user) {
-      return res.json({ success: true, message: 'Se o email existir, você receberá um código de recuperação' });
+      return res.json({ 
+        success: true, 
+        message: 'Se o email existir, você receberá um código de recuperação' 
+      });
     }
     
     const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
     const resetToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
     
-    const resets = await readJSON(PASSWORD_RESETS_FILE, []);
+    // Remover tokens antigos do usuário
+    await db.run('DELETE FROM password_resets WHERE userId = ?', [user.id]);
     
-    const filteredResets = resets.filter(r => r.email !== email);
-    
-    filteredResets.push({
-      email,
-      code: resetCode,
-      token: resetToken,
-      expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(), // 15 minutos
-      createdAt: new Date().toISOString()
-    });
-    
-    await writeJSON(PASSWORD_RESETS_FILE, filteredResets);
+    // Criar novo token
+    await db.run(
+      `INSERT INTO password_resets (userId, token, expiresAt, used, createdAt)
+       VALUES (?, ?, ?, ?, ?)`,
+      [user.id, resetToken, expiresAt, 0, new Date().toISOString()]
+    );
     
     res.json({ 
       success: true, 
       message: 'Código de recuperação gerado',
-      resetCode: resetCode
+      resetCode: resetCode,
+      token: resetToken
     });
   } catch (error) {
     console.error('Erro ao solicitar recuperação:', error);
@@ -548,10 +792,19 @@ app.post('/api/auth/verify-reset-code', async (req, res) => {
       return res.status(400).json({ error: 'Email e código são obrigatórios' });
     }
     
-    const resets = await readJSON(PASSWORD_RESETS_FILE, []);
-    const reset = resets.find(r => 
-      r.email.toLowerCase() === email.toLowerCase() && 
-      r.code === code
+    const db = await getDB();
+    const user = await db.get(
+      'SELECT * FROM users WHERE LOWER(email) = LOWER(?)',
+      [email.trim()]
+    );
+    
+    if (!user) {
+      return res.status(400).json({ error: 'Código inválido' });
+    }
+    
+    const reset = await db.get(
+      'SELECT * FROM password_resets WHERE userId = ? AND used = 0 ORDER BY createdAt DESC LIMIT 1',
+      [user.id]
     );
     
     if (!reset) {
@@ -577,10 +830,19 @@ app.post('/api/auth/reset-password', async (req, res) => {
       return res.status(400).json({ error: 'Todos os campos são obrigatórios' });
     }
     
-    const resets = await readJSON(PASSWORD_RESETS_FILE, []);
-    const reset = resets.find(r => 
-      r.email.toLowerCase() === email.toLowerCase() && 
-      r.token === token
+    const db = await getDB();
+    const user = await db.get(
+      'SELECT * FROM users WHERE LOWER(email) = LOWER(?)',
+      [email.trim()]
+    );
+    
+    if (!user) {
+      return res.status(404).json({ error: 'Usuário não encontrado' });
+    }
+    
+    const reset = await db.get(
+      'SELECT * FROM password_resets WHERE userId = ? AND token = ? AND used = 0',
+      [user.id, token]
     );
     
     if (!reset) {
@@ -591,21 +853,14 @@ app.post('/api/auth/reset-password', async (req, res) => {
       return res.status(400).json({ error: 'Token expirado. Solicite um novo código' });
     }
     
-    const users = await readJSON(USERS_FILE, []);
-    const userIndex = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
-    
-    if (userIndex === -1) {
-      return res.status(404).json({ error: 'Usuário não encontrado' });
-    }
-    
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    users[userIndex].password = hashedPassword;
-    users[userIndex].updatedAt = new Date().toISOString();
+    await db.run(
+      'UPDATE users SET password = ?, updatedAt = ? WHERE id = ?',
+      [hashedPassword, new Date().toISOString(), user.id]
+    );
     
-    await writeJSON(USERS_FILE, users);
-    
-    const filteredResets = resets.filter(r => r.token !== token);
-    await writeJSON(PASSWORD_RESETS_FILE, filteredResets);
+    // Marcar token como usado
+    await db.run('UPDATE password_resets SET used = 1 WHERE id = ?', [reset.id]);
     
     res.json({ success: true, message: 'Senha alterada com sucesso' });
   } catch (error) {
@@ -613,6 +868,8 @@ app.post('/api/auth/reset-password', async (req, res) => {
     res.status(500).json({ error: 'Erro ao redefinir senha' });
   }
 });
+
+// ==================== USUÁRIOS ====================
 
 app.put('/api/users/update', async (req, res) => {
   try {
@@ -622,31 +879,43 @@ app.put('/api/users/update', async (req, res) => {
       return res.status(400).json({ error: 'ID do usuário é obrigatório' });
     }
     
-    const users = await readJSON(USERS_FILE, []);
-    const userIndex = users.findIndex(u => u.id === parseInt(userId));
+    const db = await getDB();
+    const user = await db.get('SELECT * FROM users WHERE id = ?', [parseInt(userId)]);
     
-    if (userIndex === -1) {
+    if (!user) {
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
     
-    if (updateData.email && updateData.email !== users[userIndex].email) {
-      const emailExists = users.some(u => u.email.toLowerCase() === updateData.email.toLowerCase() && u.id !== parseInt(userId));
+    if (updateData.email && updateData.email !== user.email) {
+      const emailExists = await db.get(
+        'SELECT * FROM users WHERE LOWER(email) = LOWER(?) AND id != ?',
+        [updateData.email.trim(), parseInt(userId)]
+      );
+      
       if (emailExists) {
         return res.status(400).json({ error: 'Este email já está em uso' });
       }
     }
+
+    await db.run(
+      `UPDATE users SET 
+        name = ?, email = ?, phone = ?, cpf = ?, birthdate = ?, profileImage = ?, updatedAt = ?
+       WHERE id = ?`,
+      [
+        updateData.name !== undefined ? updateData.name : user.name,
+        updateData.email !== undefined ? updateData.email.toLowerCase().trim() : user.email,
+        updateData.phone !== undefined ? updateData.phone : user.phone,
+        updateData.cpf !== undefined ? updateData.cpf : user.cpf,
+        updateData.birthdate !== undefined ? updateData.birthdate : user.birthdate,
+        updateData.profileImage !== undefined ? updateData.profileImage : user.profileImage,
+        new Date().toISOString(),
+        parseInt(userId)
+      ]
+    );
     
-    users[userIndex] = {
-      ...users[userIndex],
-      ...updateData,
-      id: users[userIndex].id,
-      password: users[userIndex].password,
-      updatedAt: new Date().toISOString()
-    };
+    const updatedUser = await db.get('SELECT * FROM users WHERE id = ?', [parseInt(userId)]);
+    const { password: _, ...userWithoutPassword } = updatedUser;
     
-    await writeJSON(USERS_FILE, users);
-    
-    const { password: _, ...userWithoutPassword } = users[userIndex];
     res.json({ success: true, user: userWithoutPassword });
   } catch (error) {
     console.error('Erro ao atualizar usuário:', error);
@@ -666,24 +935,24 @@ app.post('/api/users/change-password', async (req, res) => {
       return res.status(400).json({ error: 'A nova senha deve ter pelo menos 6 caracteres' });
     }
     
-    const users = await readJSON(USERS_FILE, []);
-    const userIndex = users.findIndex(u => u.id === parseInt(userId));
+    const db = await getDB();
+    const user = await db.get('SELECT * FROM users WHERE id = ?', [parseInt(userId)]);
     
-    if (userIndex === -1) {
+    if (!user) {
       return res.status(404).json({ error: 'Usuário não encontrado' });
     }
     
-    const validPassword = await bcrypt.compare(currentPassword, users[userIndex].password);
+    const validPassword = await bcrypt.compare(currentPassword, user.password);
     
     if (!validPassword) {
       return res.status(401).json({ error: 'Senha atual incorreta' });
     }
     
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    users[userIndex].password = hashedPassword;
-    users[userIndex].updatedAt = new Date().toISOString();
-    
-    await writeJSON(USERS_FILE, users);
+    await db.run(
+      'UPDATE users SET password = ?, updatedAt = ? WHERE id = ?',
+      [hashedPassword, new Date().toISOString(), parseInt(userId)]
+    );
     
     res.json({ success: true, message: 'Senha alterada com sucesso' });
   } catch (error) {
@@ -692,15 +961,25 @@ app.post('/api/users/change-password', async (req, res) => {
   }
 });
 
+// ==================== SERVIDOR ====================
+
 async function startServer() {
-  await ensureDataDir();
-  app.listen(PORT, () => {
-    console.log(`Servidor rodando em http://localhost:${PORT}`);
-    console.log(`API de produtos: http://localhost:${PORT}/api/products`);
-    console.log(`API de pedidos: http://localhost:${PORT}/api/orders`);
-    console.log(`API de cupons: http://localhost:${PORT}/api/coupons`);
-    console.log(`API de autenticação: http://localhost:${PORT}/api/auth`);
-  });
+  try {
+    await initDB();
+    
+    app.listen(PORT, () => {
+      console.log(`\n✅ Servidor rodando em http://localhost:${PORT}`);
+      console.log(`📦 API de produtos: http://localhost:${PORT}/api/products`);
+      console.log(`📋 API de pedidos: http://localhost:${PORT}/api/orders`);
+      console.log(`🎫 API de cupons: http://localhost:${PORT}/api/coupons`);
+      console.log(`🔐 API de autenticação: http://localhost:${PORT}/api/auth`);
+      console.log(`🛒 API de carrinho: http://localhost:${PORT}/api/cart`);
+      console.log(`\n🗄️  Usando banco de dados SQLite\n`);
+    });
+  } catch (error) {
+    console.error('❌ Erro ao iniciar servidor:', error);
+    process.exit(1);
+  }
 }
 
 app.use((req, res) => {
