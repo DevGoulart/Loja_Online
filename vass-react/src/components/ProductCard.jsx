@@ -9,14 +9,16 @@ const ProductCard = memo(({ product }) => {
     e.preventDefault();
     addToCart(product);
   };
-  const hasDiscount = product.discount && product.discount > 0;
-  const finalPrice = hasDiscount ? product.price * (1 - product.discount / 100) : product.price;
+  const discount = Number(product.discount) || 0;
+  const hasDiscount = discount > 0;
+  const price = Number(product.price) || 0;
+  const finalPrice = hasDiscount ? price * (1 - discount / 100) : price;
   return (
     <Link to={`/product/${product.id}`} className="product-card">
       <div className="product-image-container">
         <img src={product.image} alt={product.name} className="product-image" loading="lazy" />
         {hasDiscount ? (
-          <span className="discount-badge">-{product.discount}%</span>
+          <span className="discount-badge">-{discount}%</span>
         ) : null}
         {product.stock === 0 ? (
           <span className="out-of-stock-badge">Esgotado</span>
@@ -34,7 +36,7 @@ const ProductCard = memo(({ product }) => {
           <div className="product-price">
             {hasDiscount ? (
               <span className="original-price">
-                R$ {product.price.toFixed(2).replace('.', ',')}
+                R$ {price.toFixed(2).replace('.', ',')}
               </span>
             ) : null}
             <span className={hasDiscount ? 'discounted-price' : ''}>

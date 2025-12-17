@@ -522,10 +522,12 @@ const ProductDetail = () => {
             <h2>Produtos Relacionados</h2>
             <div className="related-products-grid">
               {relatedProducts.map((relatedProduct) => {
-                const hasDiscount = relatedProduct.discount && relatedProduct.discount > 0;
+                const discount = Number(relatedProduct.discount) || 0;
+                const hasDiscount = discount > 0;
+                const price = Number(relatedProduct.price) || 0;
                 const finalPrice = hasDiscount 
-                  ? relatedProduct.price * (1 - relatedProduct.discount / 100) 
-                  : relatedProduct.price;
+                  ? price * (1 - discount / 100) 
+                  : price;
                 
                 return (
                   <div 
@@ -536,7 +538,7 @@ const ProductDetail = () => {
                     <div className="related-product-image">
                       <img src={relatedProduct.image} alt={relatedProduct.name} />
                       {hasDiscount && (
-                        <span className="discount-badge">-{relatedProduct.discount}%</span>
+                        <span className="discount-badge">-{discount}%</span>
                       )}
                     </div>
                     <div className="related-product-info">
@@ -544,11 +546,11 @@ const ProductDetail = () => {
                       <div className="related-product-price">
                         {hasDiscount && (
                           <span className="original-price">
-                            R$ {relatedProduct.price.toFixed(2)}
+                            R$ {price.toFixed(2).replace('.', ',')}
                           </span>
                         )}
                         <span className="current-price">
-                          R$ {finalPrice.toFixed(2)}
+                          R$ {finalPrice.toFixed(2).replace('.', ',')}
                         </span>
                       </div>
                     </div>
