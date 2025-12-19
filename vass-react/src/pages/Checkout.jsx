@@ -156,8 +156,13 @@ const Checkout = () => {
       setLoading(false);
     }
   };
+  useEffect(() => {
+    if (cart.length === 0) {
+      navigate('/');
+    }
+  }, [cart.length, navigate]);
+  
   if (cart.length === 0) {
-    navigate('/');
     return null;
   }
   return (

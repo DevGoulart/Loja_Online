@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export class HTTPError extends Error {
   constructor(message, status, response) {
@@ -78,7 +78,7 @@ export const fetchWithTimeout = async (url, options = {}, timeout = 10000) => {
       ...options,
       signal: controller.signal,
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
         ...options.headers,
       },
     });

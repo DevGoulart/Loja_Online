@@ -34,25 +34,24 @@ E-commerce completo desenvolvido com React e Node.js, com sistema de autenticaç
 - **Vite 7.1.7** - Build tool e desenvolvimento
 
 ### Backend
-- **Node.js** - Runtime JavaScript
-- **Express.js 4.18.2** - Framework web
-- **bcrypt 6.0.0** - Criptografia de senhas
-- **CORS** - Controle de acesso entre origens
-- **express-validator 7.3.1** - Validação de dados
-- **helmet 8.1.0** - Segurança HTTP
-- **express-rate-limit 8.2.1** - Limitação de requisições
-- **File System (JSON)** - Persistência de dados
+- **Spring Boot 4.0.0** - Framework Java
+- **Java 21** - Linguagem de programação
+- **Hibernate 7.1.8** - ORM para JPA
+- **Spring Security** - Autenticação e segurança
+- **SQLite 3.50.3** - Banco de dados
+- **Lombok** - Redução de boilerplate
+- **Maven** - Gerenciamento de dependências
 
 ### Segurança
-- **Helmet** - Headers HTTP seguros
-- **HPP** - Proteção contra poluição de parâmetros
-- **XSS-Clean** - Proteção contra ataques XSS
-- **Rate Limiting** - Proteção contra força bruta
+- **Spring Security** - Autenticação e autorização
+- **BCrypt** - Criptografia de senhas
+- **CORS** - Controle de acesso entre origens
 
 ## 📦 Instalação e Execução
 
 ### Pré-requisitos
 - Node.js (versão 18 ou superior)
+- Java 21 (já incluído no projeto em `oracleJdk-21/`)
 - npm ou yarn
 
 ### 1. Clonar o Repositório
@@ -62,7 +61,7 @@ git clone https://github.com/DevGoulart/Loja_Online.git
 cd vass-react
 ```
 
-### 2. Instalar Dependências
+### 2. Instalar Dependências do Frontend
 
 ```powershell
 npm install
@@ -70,34 +69,80 @@ npm install
 
 ### 3. Iniciar a Aplicação
 
-**Opção 1: Iniciar tudo de uma vez (Recomendado)**
+**Backend (API Spring Boot)**
+
+No terminal PowerShell, execute:
+
 ```powershell
+cd ..\ecommerce
+$env:JAVA_HOME="c:\Users\User\Documents\Loja_Online\oracleJdk-21"
+.\mvnw.cmd clean package -DskipTests
+& "$env:JAVA_HOME\bin\java.exe" -jar target\ecommerce-0.0.1-SNAPSHOT.jar
+```
+
+A API estará disponível em: http://localhost:3001
+
+**Frontend (React + Vite)**
+
+Em outro terminal:
+
+```powershell
+cd vass-react
 npm start
 ```
-Este comando inicia o servidor backend (porta 3001) e o frontend (porta 5173) simultaneamente.
 
-**Opção 2: Iniciar separadamente**
-```powershell
-# Terminal 1 - Backend
-npm run server
-
-# Terminal 2 - Frontend
-npm run dev
-```
+O site estará disponível em: http://localhost:5173 (ou outra porta se 5173 estiver ocupada)
 
 ### 4. Acessar a Aplicação
 
 - **Frontend**: http://localhost:5173
 - **Backend API**: http://localhost:3001/api
 
+## 🔧 Comandos Úteis
+
+### Backend (Spring Boot)
+```powershell
+# Iniciar a API
+cd ecommerce
+$env:JAVA_HOME="c:\Users\User\Documents\Loja_Online\oracleJdk-21"
+.\mvnw.cmd clean package -DskipTests
+& "$env:JAVA_HOME\bin\java.exe" -jar target\ecommerce-0.0.1-SNAPSHOT.jar
+
+# Compilar o projeto
+.\mvnw.cmd clean package -DskipTests
+
+# Executar testes
+.\mvnw.cmd test
+```
+
+### Frontend (React)
+```powershell
+# Iniciar em desenvolvimento
+npm start
+
+# Build para produção
+npm run build
+
+# Preview do build
+npm run preview
+```
+
 ## 📁 Estrutura do Projeto
 
 ```
 vass-react/
 ├── public/                 # Arquivos estáticos
-├── server/                 # Backend Node.js
-│   ├── index.js           # Servidor Express
-│   └── data/              # Dados em JSON
+├── ecommerce/              # Backend Spring Boot
+│   ├── src/               # Código fonte Java
+│   │   ├── main/
+│   │   │   ├── java/      # Classes Java
+│   │   │   └── resources/ # Configurações
+│   │   └── test/          # Testes
+│   ├── pom.xml            # Dependências Maven
+│   └── mvnw.cmd           # Maven Wrapper
+├── server/                 # Banco de dados
+│   └── database.sqlite    # SQLite database
+├── src/                    # Frontend React
 │       ├── products.json  # Produtos
 │       ├── users.json     # Usuários
 │       ├── orders.json    # Pedidos

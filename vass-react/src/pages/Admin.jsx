@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { LoadingState, ErrorState } from '../components/ui';
+import { LoadingState, ErrorState, EmptyState } from '../components/ui';
 import Modal from '../components/Modal';
 import './Admin.css';
 
@@ -59,7 +59,7 @@ const Admin = () => {
       } else if (activeTab === 'orders') {
         const data = await api.getOrders();
         const ordersArray = Array.isArray(data) ? data : [];
-        setOrders(ordersArray.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+        setOrders(ordersArray.sort((a, b) => b.id - a.id));
       } else if (activeTab === 'coupons') {
         const data = await api.getCoupons();
         setCoupons(data || []);
@@ -677,13 +677,13 @@ const Admin = () => {
                       <div>
                         <h3>Pedido #{order.id}</h3>
                         <p className="order-date">
-                          {new Date(order.createdAt).toLocaleDateString('pt-BR', {
+                          {order.createdAt ? new Date(order.createdAt).toLocaleDateString('pt-BR', {
                             day: '2-digit',
                             month: '2-digit',
                             year: 'numeric',
                             hour: '2-digit',
                             minute: '2-digit'
-                          })}
+                          }) : 'Data não disponível'}
                         </p>
                       </div>
                       <select
@@ -699,25 +699,27 @@ const Admin = () => {
                       </select>
                     </div>
                     <div className="order-customer">
-                      <p><strong>Cliente:</strong> {order.customer.name}</p>
-                      <p><strong>Email:</strong> {order.customer.email}</p>
-                      <p><strong>Telefone:</strong> {order.customer.phone}</p>
-                      <p><strong>Endereço:</strong> {order.customer.address}, {order.customer.city} - {order.customer.state}</p>
+                      <p><strong>ID do Cliente:</strong> {order.userId}</p>
+                      <p><strong>Endereço de Entrega:</strong> {order.shippingAddress || 'Não informado'}</p>
                     </div>
                     <div className="order-items">
                       <h4>Itens:</h4>
-                      {order.items.map((item, index) => (
-                        <div key={index} className="order-item">
-                          <span>{item.name} x{item.quantity}</span>
-                          <span>R$ {(item.price * item.quantity).toFixed(2)}</span>
-                        </div>
-                      ))}
+                      {order.items && order.items.length > 0 ? (
+                        order.items.map((item, index) => (
+                          <div key={index} className="order-item">
+                            <span>{item.productName || 'Produto'} x{item.quantity || 0}</span>
+                            <span>R$ {((item.price || 0) * (item.quantity || 0)).toFixed(2)}</span>
+                          </div>
+                        ))
+                      ) : (
+                        <p>Nenhum item encontrado</p>
+                      )}
                     </div>
                     <div className="order-footer">
-                      <span className="payment-method">💳 {order.paymentMethod}</span>
+                      <span className="payment-method">💳 {order.paymentMethod || 'Não informado'}</span>
                       <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                         <span className="order-total">
-                          <strong>Total: R$ {order.total.toFixed(2)}</strong>
+                          <strong>Total: R$ {(order.total || 0).toFixed(2)}</strong>
                         </span>
                         <button 
                           className="delete-btn" 

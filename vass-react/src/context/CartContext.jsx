@@ -62,15 +62,23 @@ export const CartProvider = ({ children }) => {
       for (const productId of productIds) {
         const product = allProducts.find(p => p.id === productId);
         if (product) {
-          cartArray.push({
-            ...product,
-            quantity: cartObject[productId] || 1
-          });
+          const quantity = typeof cartObject[productId] === 'number' 
+            ? cartObject[productId] 
+            : (typeof cartObject[productId] === 'string' 
+              ? parseInt(cartObject[productId]) || 1 
+              : 1);
+          if (quantity > 0) {
+            cartArray.push({
+              ...product,
+              quantity: quantity
+            });
+          }
         }
       }
 
       return cartArray;
     } catch (error) {
+      console.error('Erro ao converter carrinho:', error);
       return [];
     }
   }, []);
@@ -96,8 +104,30 @@ export const CartProvider = ({ children }) => {
       
       if (serverCartObject && Object.keys(serverCartObject).length > 0) {
         const cartArray = await convertCartObjectToArray(serverCartObject);
-        setCart(cartArray);
-        saveCartToLocalStorage(cartArray, user.id);
+        // Sincronizar carrinho removendo produtos inválidos
+        if (cartArray.length > 0) {
+          setCart(cartArray);
+          saveCartToLocalStorage(cartArray, user.id);
+          // Atualizar servidor com carrinho limpo (sem produtos inválidos)
+          const cleanedCartObject = convertCartArrayToObject(cartArray);
+          if (Object.keys(cleanedCartObject).length !== Object.keys(serverCartObject).length) {
+            // Se houver diferença, atualizar servidor
+            try {
+              await cartService.saveCart(user.id, cleanedCartObject);
+            } catch (saveError) {
+              console.error('Erro ao sincronizar carrinho:', saveError);
+            }
+          }
+        } else {
+          // Se não há produtos válidos, limpar carrinho
+          setCart([]);
+          saveCartToLocalStorage([], user.id);
+          try {
+            await cartService.saveCart(user.id, {});
+          } catch (saveError) {
+            console.error('Erro ao limpar carrinho:', saveError);
+          }
+        }
       } else {
         const localCart = loadCartFromLocalStorage(user.id);
         if (Array.isArray(localCart) && localCart.length > 0) {
@@ -109,6 +139,7 @@ export const CartProvider = ({ children }) => {
         }
       }
     } catch (error) {
+      console.error('Erro ao carregar carrinho:', error);
       const localCart = loadCartFromLocalStorage(user.id);
       setCart(Array.isArray(localCart) && localCart.length > 0 ? localCart : []);
     } finally {
@@ -138,8 +169,20 @@ export const CartProvider = ({ children }) => {
 
     try {
       const cartObject = convertCartArrayToObject(cartArray);
-      await cartService.saveCart(user.id, cartObject);
+      // Validar que o objeto não está vazio ou tem estrutura correta
+      if (cartObject && typeof cartObject === 'object' && Object.keys(cartObject).length > 0) {
+        await cartService.saveCart(user.id, cartObject);
+      } else if (Object.keys(cartObject).length === 0) {
+        // Se o carrinho está vazio, limpar no servidor
+        try {
+          await cartService.clearCart(user.id);
+        } catch (clearError) {
+          console.error('Erro ao limpar carrinho no servidor:', clearError);
+        }
+      }
     } catch (error) {
+      console.error('Erro ao salvar carrinho no servidor:', error);
+      // Salvar localmente como fallback
       saveCartToLocalStorage(cartArray, user.id);
     }
   }, [user?.id, saveCartToLocalStorage, convertCartArrayToObject]);
@@ -201,7 +244,12 @@ export const CartProvider = ({ children }) => {
   };
 
   const getCartCount = () => {
-    return cart.reduce((count, item) => count + item.quantity, 0);
+    if (!Array.isArray(cart) || cart.length === 0) return 0;
+    return cart.reduce((count, item) => {
+      if (!item || !item.id) return count;
+      const quantity = typeof item.quantity === 'number' ? item.quantity : 1;
+      return count + quantity;
+    }, 0);
   };
 
   const value = {
