@@ -22,6 +22,7 @@ export const CartProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const lastUserIdRef = useRef(null);
   const cartRef = useRef(cart);
+  const isInitialLoadRef = useRef(true);
   
   useEffect(() => {
     cartRef.current = cart;
@@ -99,6 +100,7 @@ export const CartProvider = ({ children }) => {
     if (!user?.id) return;
     
     setLoading(true);
+    isInitialLoadRef.current = true;
     try {
       const serverCartObject = await cartService.getCart(user.id);
       
@@ -144,6 +146,10 @@ export const CartProvider = ({ children }) => {
       setCart(Array.isArray(localCart) && localCart.length > 0 ? localCart : []);
     } finally {
       setLoading(false);
+      // Aguardar um pouco antes de permitir salvamentos automáticos
+      setTimeout(() => {
+        isInitialLoadRef.current = false;
+      }, 1000);
     }
   }, [user?.id, saveCartToLocalStorage, loadCartFromLocalStorage, convertCartObjectToArray, convertCartArrayToObject]);
 
@@ -188,6 +194,9 @@ export const CartProvider = ({ children }) => {
   }, [user?.id, saveCartToLocalStorage, convertCartArrayToObject]);
 
   useEffect(() => {
+    // Não salvar durante o carregamento inicial
+    if (isInitialLoadRef.current) return;
+    
     if (isAuthenticated() && user?.id) {
       saveCartToServer(cart);
       saveCartToLocalStorage(cart, user.id);

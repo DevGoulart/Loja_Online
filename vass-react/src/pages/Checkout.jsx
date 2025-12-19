@@ -134,7 +134,8 @@ const Checkout = () => {
         },
         items: cart.map(item => ({
           productId: item.id,
-          name: item.name,
+          productName: item.name,
+          name: item.name, // Manter para compatibilidade
           price: item.price,
           quantity: item.quantity
         })),

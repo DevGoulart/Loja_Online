@@ -21,6 +21,12 @@ public class Coupon {
     @Column(nullable = false)
     private Double discount;
 
+    @Column(name = "discount_type")
+    private String type = "fixed"; // "fixed" ou "percentage"
+
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
     @Column(name = "expiry_date")
     private String expiryDate;
     @Column(name = "usage_limit")

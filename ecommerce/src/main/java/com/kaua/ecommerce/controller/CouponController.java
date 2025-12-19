@@ -37,6 +37,10 @@ public class CouponController {
         coupon.setCode(coupon.getCode().toUpperCase());
         coupon.setUsedCount(0);
         coupon.setActive(true);
+        // Define tipo padrão se não fornecido
+        if (coupon.getType() == null || coupon.getType().isEmpty()) {
+            coupon.setType("fixed");
+        }
         Coupon savedCoupon = couponRepository.save(coupon);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedCoupon);
     }
@@ -55,6 +59,12 @@ public class CouponController {
         }
         if (couponDetails.getDiscount() != null) {
             coupon.setDiscount(couponDetails.getDiscount());
+        }
+        if (couponDetails.getType() != null) {
+            coupon.setType(couponDetails.getType());
+        }
+        if (couponDetails.getDescription() != null) {
+            coupon.setDescription(couponDetails.getDescription());
         }
         if (couponDetails.getExpiryDate() != null) {
             coupon.setExpiryDate(couponDetails.getExpiryDate());

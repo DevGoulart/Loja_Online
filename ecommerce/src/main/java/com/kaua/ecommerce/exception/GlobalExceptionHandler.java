@@ -17,13 +17,24 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleException(Exception e) {
+        System.err.println("=== GLOBAL EXCEPTION HANDLER ===");
+        System.err.println("Tipo do erro: " + e.getClass().getName());
+        System.err.println("Mensagem: " + e.getMessage());
+        if (e.getCause() != null) {
+            System.err.println("Causa: " + e.getCause().getMessage());
+            System.err.println("Tipo da causa: " + e.getCause().getClass().getName());
+        }
+        System.err.println("Stack trace completo:");
         e.printStackTrace(); // Log da exceção para debug
+        
         Map<String, Object> response = new HashMap<>();
         response.put("error", "Erro interno do servidor");
         response.put("message", e.getMessage() != null ? e.getMessage() : "Erro desconhecido");
+        response.put("type", e.getClass().getName());
         response.put("status", 500);
         if (e.getCause() != null) {
             response.put("cause", e.getCause().getMessage());
+            response.put("causeType", e.getCause().getClass().getName());
         }
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }

@@ -12,7 +12,13 @@ const MyOrders = () => {
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   useEffect(() => {
-    loadOrders();
+    try {
+      loadOrders();
+    } catch (err) {
+      console.error('Erro ao inicializar pedidos:', err);
+      setError(err);
+      setLoading(false);
+    }
   }, []);
 
   const loadOrders = async () => {
@@ -20,11 +26,19 @@ const MyOrders = () => {
     setError(null);
     try {
       const data = await api.getOrders();
-      const userOrders = data.filter(order => 
-        order.userId === user?.id || order.customer.email.toLowerCase() === user?.email.toLowerCase()
-      ).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const userOrders = data.filter(order => {
+        if (!order) return false;
+        const userIdMatch = order.userId === user?.id;
+        const emailMatch = order.customer?.email?.toLowerCase() === user?.email?.toLowerCase();
+        return userIdMatch || emailMatch;
+      }).sort((a, b) => {
+        const dateA = a?.createdAt ? new Date(a.createdAt) : new Date(0);
+        const dateB = b?.createdAt ? new Date(b.createdAt) : new Date(0);
+        return dateB - dateA;
+      });
       setOrders(userOrders);
     } catch (error) {
+      console.error('Erro ao carregar pedidos:', error);
       setError(error);
     } finally {
       setLoading(false);
@@ -53,14 +67,21 @@ const MyOrders = () => {
   };
 
   const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    if (!dateString) return 'Data não disponível';
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) return 'Data inválida';
+      return date.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (error) {
+      console.error('Erro ao formatar data:', error);
+      return 'Data inválida';
+    }
   };
 
   const formatPrice = (price) => {
@@ -114,9 +135,11 @@ const MyOrders = () => {
         ) : (
           <div className="orders-grid">
             {orders.map(order => {
-              const statusInfo = getStatusInfo(order.status);
-              return (
-                <div key={order.id} className="order-card">
+              if (!order || !order.id) return null;
+              try {
+                const statusInfo = getStatusInfo(order.status);
+                return (
+                  <div key={order.id} className="order-card">
                   <div className="order-header">
                     <div className="order-number">
                       <span className="label">Pedido</span>
@@ -139,28 +162,34 @@ const MyOrders = () => {
                   <div className="order-items">
                     <h3>Itens do Pedido</h3>
                     <div className="items-list">
-                      {order.items?.map((item, index) => (
-                        <div key={index} className="order-item">
-                          <div className="item-info">
-                            <span className="item-name">{item.name}</span>
-                            <span className="item-quantity">x{item.quantity}</span>
+                      {order.items && order.items.length > 0 ? (
+                        order.items.map((item, index) => (
+                          <div key={index} className="order-item">
+                            <div className="item-info">
+                              <span className="item-name">{item.productName || item.name || 'Produto sem nome'}</span>
+                              <span className="item-quantity">x{item.quantity || 1}</span>
+                            </div>
+                            <span className="item-price">{formatPrice(item.price || 0)}</span>
                           </div>
-                          <span className="item-price">{formatPrice(item.price)}</span>
+                        ))
+                      ) : (
+                        <div className="order-item">
+                          <span>Nenhum item encontrado</span>
                         </div>
-                      ))}
+                      )}
                     </div>
                   </div>
 
                   <div className="order-summary">
                     <div className="summary-row">
                       <span>Subtotal:</span>
-                      <span>{formatPrice(order.subtotal)}</span>
+                      <span>{formatPrice(order.subtotal || 0)}</span>
                     </div>
                     {order.discount > 0 && (
                       <>
                         <div className="summary-row discount">
                           <span>Desconto {order.coupon && `(${order.coupon})`}:</span>
-                          <span>-{formatPrice(order.discount)}</span>
+                          <span>-{formatPrice(order.discount || 0)}</span>
                         </div>
                         <div className="summary-row shipping">
                           <span>Frete:</span>
@@ -170,19 +199,23 @@ const MyOrders = () => {
                     )}
                     <div className="summary-row total">
                       <span>Total:</span>
-                      <span>{formatPrice(order.total)}</span>
+                      <span>{formatPrice(order.total || 0)}</span>
                     </div>
                   </div>
 
                   <div className="order-details">
                     <div className="detail-item">
                       <span className="icon">💳</span>
-                      <span>{getPaymentMethodLabel(order.paymentMethod)}</span>
+                      <span>{getPaymentMethodLabel(order.paymentMethod || 'N/A')}</span>
                     </div>
-                    <div className="detail-item">
-                      <span className="icon">📍</span>
-                      <span>{order.customer.city} - {order.customer.state}</span>
-                    </div>
+                    {order.customer && (
+                      <div className="detail-item">
+                        <span className="icon">📍</span>
+                        <span>
+                          {order.customer.city || 'N/A'} - {order.customer.state || 'N/A'}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <button 
@@ -192,7 +225,17 @@ const MyOrders = () => {
                     Ver Detalhes Completos
                   </button>
                 </div>
-              );
+                );
+              } catch (err) {
+                console.error('Erro ao renderizar pedido:', err, order);
+                return (
+                  <div key={order.id || Math.random()} className="order-card">
+                    <div className="order-header">
+                      <span>Erro ao carregar pedido #{order.id || 'N/A'}</span>
+                    </div>
+                  </div>
+                );
+              }
             })}
           </div>
         )}
@@ -231,46 +274,54 @@ const MyOrders = () => {
                   </div>
                 </section>
 
-                <section className="detail-section">
-                  <h3>👤 Informações de Entrega</h3>
-                  <div className="info-grid">
-                    <div className="info-item">
-                      <span className="info-label">Nome:</span>
-                      <span className="info-value">{selectedOrder.customer.name}</span>
+                {selectedOrder.customer && (
+                  <section className="detail-section">
+                    <h3>👤 Informações de Entrega</h3>
+                    <div className="info-grid">
+                      <div className="info-item">
+                        <span className="info-label">Nome:</span>
+                        <span className="info-value">{selectedOrder.customer.name || 'N/A'}</span>
+                      </div>
+                      <div className="info-item">
+                        <span className="info-label">Email:</span>
+                        <span className="info-value">{selectedOrder.customer.email || 'N/A'}</span>
+                      </div>
+                      <div className="info-item">
+                        <span className="info-label">Telefone:</span>
+                        <span className="info-value">{selectedOrder.customer.phone || 'N/A'}</span>
+                      </div>
+                      <div className="info-item full-width">
+                        <span className="info-label">Endereço:</span>
+                        <span className="info-value">
+                          {selectedOrder.customer.address || 'N/A'}, {selectedOrder.customer.city || 'N/A'} - {selectedOrder.customer.state || 'N/A'}, 
+                          CEP: {selectedOrder.customer.zipCode || 'N/A'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="info-item">
-                      <span className="info-label">Email:</span>
-                      <span className="info-value">{selectedOrder.customer.email}</span>
-                    </div>
-                    <div className="info-item">
-                      <span className="info-label">Telefone:</span>
-                      <span className="info-value">{selectedOrder.customer.phone}</span>
-                    </div>
-                    <div className="info-item full-width">
-                      <span className="info-label">Endereço:</span>
-                      <span className="info-value">
-                        {selectedOrder.customer.address}, {selectedOrder.customer.city} - {selectedOrder.customer.state}, 
-                        CEP: {selectedOrder.customer.zipCode}
-                      </span>
-                    </div>
-                  </div>
-                </section>
+                  </section>
+                )}
 
                 <section className="detail-section">
                   <h3>🛍️ Itens do Pedido</h3>
                   <div className="modal-items-list">
-                    {selectedOrder.items?.map((item, index) => (
-                      <div key={index} className="modal-item">
-                        <div className="modal-item-info">
-                          <span className="modal-item-name">{item.name}</span>
-                          <span className="modal-item-quantity">Quantidade: {item.quantity}</span>
+                    {selectedOrder.items && selectedOrder.items.length > 0 ? (
+                      selectedOrder.items.map((item, index) => (
+                        <div key={index} className="modal-item">
+                          <div className="modal-item-info">
+                            <span className="modal-item-name">{item.productName || item.name || 'Produto sem nome'}</span>
+                            <span className="modal-item-quantity">Quantidade: {item.quantity || 1}</span>
+                          </div>
+                          <div className="modal-item-prices">
+                            <span className="modal-item-unit">Unit: {formatPrice(item.price || 0)}</span>
+                            <span className="modal-item-total">{formatPrice((item.price || 0) * (item.quantity || 1))}</span>
+                          </div>
                         </div>
-                        <div className="modal-item-prices">
-                          <span className="modal-item-unit">Unit: {formatPrice(item.price)}</span>
-                          <span className="modal-item-total">{formatPrice(item.price * item.quantity)}</span>
-                        </div>
+                      ))
+                    ) : (
+                      <div className="modal-item">
+                        <span>Nenhum item encontrado</span>
                       </div>
-                    ))}
+                    )}
                   </div>
                 </section>
 
@@ -279,12 +330,12 @@ const MyOrders = () => {
                   <div className="modal-summary">
                     <div className="summary-row">
                       <span>Subtotal:</span>
-                      <span>{formatPrice(selectedOrder.subtotal)}</span>
+                      <span>{formatPrice(selectedOrder.subtotal || 0)}</span>
                     </div>
                     {selectedOrder.discount > 0 && (
                       <div className="summary-row discount">
                         <span>Desconto {selectedOrder.coupon && `(${selectedOrder.coupon})`}:</span>
-                        <span>-{formatPrice(selectedOrder.discount)}</span>
+                        <span>-{formatPrice(selectedOrder.discount || 0)}</span>
                       </div>
                     )}
                     <div className="summary-row">
@@ -293,7 +344,7 @@ const MyOrders = () => {
                     </div>
                     <div className="summary-row total">
                       <span>Total Pago:</span>
-                      <span>{formatPrice(selectedOrder.total)}</span>
+                      <span>{formatPrice(selectedOrder.total || 0)}</span>
                     </div>
                   </div>
                 </section>

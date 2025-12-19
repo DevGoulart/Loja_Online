@@ -29,11 +29,18 @@ public class CartController {
     @GetMapping("/{userId}")
     public ResponseEntity<?> getCart(@PathVariable Long userId) {
         try {
+            System.out.println("=== GET CART ===");
+            System.out.println("UserId: " + userId);
+            
             Cart cart = cartRepository.findByUserId(userId).orElse(null);
             
             if (cart == null) {
+                System.out.println("Carrinho não encontrado, retornando vazio");
                 return ResponseEntity.ok(new HashMap<>());
             }
+
+            System.out.println("Carrinho encontrado com ID: " + cart.getId());
+            System.out.println("Itens no carrinho: " + (cart.getItems() != null ? cart.getItems().size() : "null"));
 
             // Converter para formato { productId: quantity }
             Map<String, Integer> cartItems = new HashMap<>();
@@ -45,12 +52,21 @@ public class CartController {
                 }
             }
 
+            System.out.println("Retornando " + cartItems.size() + " itens");
             return ResponseEntity.ok(cartItems);
         } catch (Exception e) {
+            System.err.println("=== ERRO AO BUSCAR CARRINHO ===");
+            System.err.println("Tipo do erro: " + e.getClass().getName());
+            System.err.println("Mensagem: " + e.getMessage());
+            if (e.getCause() != null) {
+                System.err.println("Causa: " + e.getCause().getMessage());
+            }
             e.printStackTrace();
+            
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("error", "Erro ao buscar carrinho");
             errorResponse.put("message", e.getMessage() != null ? e.getMessage() : "Erro desconhecido");
+            errorResponse.put("type", e.getClass().getName());
             errorResponse.put("status", 500);
             if (e.getCause() != null) {
                 errorResponse.put("cause", e.getCause().getMessage());
@@ -60,21 +76,37 @@ public class CartController {
     }
 
     @PostMapping("/{userId}")
-    @Transactional(rollbackFor = Exception.class)
     public ResponseEntity<?> updateCart(@PathVariable Long userId, @RequestBody CartRequest request) {
         try {
+            System.out.println("=== INÍCIO DO MÉTODO updateCart ===");
+            System.out.println("UserId recebido: " + userId);
+            System.out.println("Request: " + (request != null ? "não null" : "null"));
+            
             if (request == null) {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                         .body(Map.of("error", "Requisição inválida", "status", 400));
             }
 
+            // Buscar ou criar carrinho
             Cart cart = cartRepository.findByUserId(userId).orElse(null);
+            boolean isNewCart = (cart == null);
             
-            if (cart == null) {
+            if (isNewCart) {
+                System.out.println("Criando novo carrinho para userId: " + userId);
                 cart = new Cart();
                 cart.setUserId(userId);
                 cart.setItems(new java.util.ArrayList<>());
-                cart = cartRepository.save(cart);
+            } else {
+                System.out.println("Carrinho encontrado com ID: " + cart.getId());
+                
+                // Limpar itens existentes e fazer flush para garantir delete no banco
+                if (cart.getItems() != null && !cart.getItems().isEmpty()) {
+                    System.out.println("Limpando " + cart.getItems().size() + " itens existentes...");
+                    cart.getItems().clear();
+                    // Salvar e fazer flush para garantir que o delete seja executado
+                    cart = cartRepository.saveAndFlush(cart);
+                    System.out.println("Itens deletados do banco");
+                }
             }
 
             // Garantir que a lista está inicializada
@@ -82,14 +114,10 @@ public class CartController {
                 cart.setItems(new java.util.ArrayList<>());
             }
 
-            // Limpar itens existentes (orphanRemoval vai remover do banco automaticamente)
-            cart.getItems().clear();
-            
-            // Flush para garantir que os itens sejam removidos do banco antes de adicionar novos
-            cartRepository.flush();
-
             // Adicionar novos itens
+            int itemsAdded = 0;
             if (request.getItems() != null && !request.getItems().isEmpty()) {
+                System.out.println("Adicionando " + request.getItems().size() + " itens ao carrinho...");
                 for (Map.Entry<String, Object> entry : request.getItems().entrySet()) {
                     try {
                         Long productId = Long.parseLong(entry.getKey());
@@ -104,7 +132,8 @@ public class CartController {
                         } else if (entry.getValue() instanceof Number) {
                             quantity = ((Number) entry.getValue()).intValue();
                         } else {
-                            continue; // Pular itens inválidos
+                            System.out.println("Pulando item com formato inválido: " + entry.getKey());
+                            continue;
                         }
 
                         if (quantity > 0) {
@@ -113,54 +142,91 @@ public class CartController {
                             item.setProductId(productId);
                             item.setQuantity(quantity);
                             cart.getItems().add(item);
+                            itemsAdded++;
+                            System.out.println("Item adicionado: productId=" + productId + ", quantity=" + quantity);
                         }
                     } catch (NumberFormatException e) {
-                        // Pular itens com IDs inválidos
+                        System.err.println("Erro ao processar item com ID inválido: " + entry.getKey());
                         continue;
+                    } catch (Exception e) {
+                        System.err.println("Erro ao adicionar item: " + e.getMessage());
+                        e.printStackTrace();
                     }
                 }
+                System.out.println("Total de itens adicionados: " + itemsAdded);
+            } else {
+                System.out.println("Nenhum item para adicionar (request.getItems() está vazio ou null)");
             }
 
-            // Salvar o carrinho (o cascade vai cuidar dos itens)
-            cartRepository.save(cart);
-            return ResponseEntity.ok(Map.of("message", "Carrinho atualizado com sucesso", "items", request.getItems() != null ? request.getItems() : new HashMap<>()));
+            // Salvar o carrinho (o cascade e orphanRemoval vão cuidar dos itens)
+            System.out.println("Salvando carrinho com " + cart.getItems().size() + " itens...");
+            cart = cartRepository.save(cart);
+            System.out.println("Carrinho salvo com sucesso");
+            
+            return ResponseEntity.ok(Map.of(
+                "message", "Carrinho atualizado com sucesso", 
+                "items", request.getItems() != null ? request.getItems() : new HashMap<>()
+            ));
         } catch (Exception e) {
+            System.err.println("=== ERRO AO ATUALIZAR CARRINHO ===");
+            System.err.println("Tipo do erro: " + e.getClass().getName());
+            System.err.println("Mensagem: " + e.getMessage());
+            if (e.getCause() != null) {
+                System.err.println("Causa: " + e.getCause().getMessage());
+                System.err.println("Tipo da causa: " + e.getCause().getClass().getName());
+            }
             e.printStackTrace();
+            
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("error", "Erro ao atualizar carrinho");
             errorResponse.put("message", e.getMessage() != null ? e.getMessage() : "Erro desconhecido");
+            errorResponse.put("type", e.getClass().getName());
             errorResponse.put("status", 500);
             if (e.getCause() != null) {
                 errorResponse.put("cause", e.getCause().getMessage());
+                errorResponse.put("causeType", e.getCause().getClass().getName());
             }
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
         }
     }
 
     @DeleteMapping("/{userId}")
-    @Transactional(rollbackFor = Exception.class)
     public ResponseEntity<?> clearCart(@PathVariable Long userId) {
         try {
+            System.out.println("=== INÍCIO DO MÉTODO clearCart ===");
+            System.out.println("UserId recebido: " + userId);
+            
             Cart cart = cartRepository.findByUserId(userId).orElse(null);
             
-            if (cart != null) {
-                // Garantir que a lista está inicializada
-                if (cart.getItems() == null) {
-                    cart.setItems(new java.util.ArrayList<>());
-                } else {
-                    // Limpar itens (orphanRemoval vai remover do banco automaticamente)
-                    cart.getItems().clear();
-                }
-                // Salvar o carrinho (o cascade vai cuidar dos itens)
+            if (cart == null) {
+                System.out.println("Carrinho não encontrado para userId: " + userId);
+                return ResponseEntity.ok(Map.of("message", "Carrinho já está vazio ou não existe"));
+            }
+            
+            System.out.println("Carrinho encontrado com ID: " + cart.getId());
+            System.out.println("Itens no carrinho antes de limpar: " + (cart.getItems() != null ? cart.getItems().size() : "null"));
+            
+            // Limpar usando orphanRemoval
+            if (cart.getItems() != null) {
+                cart.getItems().clear();
                 cartRepository.save(cart);
+                System.out.println("Carrinho limpo com sucesso");
             }
 
             return ResponseEntity.ok(Map.of("message", "Carrinho limpo com sucesso"));
         } catch (Exception e) {
+            System.err.println("=== ERRO AO LIMPAR CARRINHO ===");
+            System.err.println("Tipo do erro: " + e.getClass().getName());
+            System.err.println("Mensagem: " + e.getMessage());
+            if (e.getCause() != null) {
+                System.err.println("Causa: " + e.getCause().getMessage());
+            }
             e.printStackTrace();
+            
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("error", "Erro ao limpar carrinho");
             errorResponse.put("message", e.getMessage() != null ? e.getMessage() : "Erro desconhecido");
+            errorResponse.put("type", e.getClass().getName());
             errorResponse.put("status", 500);
             if (e.getCause() != null) {
                 errorResponse.put("cause", e.getCause().getMessage());

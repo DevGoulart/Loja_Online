@@ -341,9 +341,9 @@ const Admin = () => {
     setEditingCoupon(coupon);
     setCouponFormData({
       code: coupon.code,
-      type: coupon.type,
+      type: coupon.type || 'fixed', // Default para 'fixed' se não tiver tipo
       discount: coupon.discount,
-      description: coupon.description,
+      description: coupon.description || '',
       usageLimit: coupon.usageLimit || '',
       usedCount: coupon.usedCount || 0,
       active: coupon.active
@@ -905,12 +905,12 @@ const Admin = () => {
                           </td>
                           <td>
                             <span className="coupon-type-badge">
-                              {coupon.type === 'percentage' ? '📊 Porcentagem' : '💵 Valor Fixo'}
+                              {(coupon.type || 'fixed') === 'percentage' ? '📊 Porcentagem' : '💵 Valor Fixo'}
                             </span>
                           </td>
                           <td>
                             <span style={{ color: '#48bb78', fontWeight: '600' }}>
-                              {coupon.type === 'percentage' 
+                              {(coupon.type || 'fixed') === 'percentage' 
                                 ? `-${coupon.discount}%` 
                                 : `R$ ${coupon.discount.toFixed(2)}`
                               }

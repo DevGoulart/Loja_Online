@@ -28,6 +28,10 @@ export const sanitizeInput = (input) => {
   if (typeof input === 'string') {
     return input.replace(/<[^>]*>/g, '').trim();
   }
+  if (Array.isArray(input)) {
+    // Preservar arrays como arrays
+    return input.map(item => sanitizeInput(item));
+  }
   if (typeof input === 'object' && input !== null) {
     const sanitized = {};
     for (const key in input) {
