@@ -94,10 +94,36 @@
 }
 
 .cart-item-price {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
   font-size: 1.125rem;
   font-weight: 600;
   color: var(--text-secondary);
   margin: 0;
+}
+
+.original-price-cart {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.discounted-price-cart {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #48bb78;
+}
+
+.discount-badge-cart {
+  background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+  color: white;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .cart-item-actions {

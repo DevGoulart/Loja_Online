@@ -249,7 +249,11 @@ export const CartProvider = ({ children }) => {
   };
 
   const getCartTotal = () => {
-    return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
+    return cart.reduce((total, item) => {
+      const discount = Number(item.discount) || 0;
+      const finalPrice = discount > 0 ? item.price * (1 - discount / 100) : item.price;
+      return total + (finalPrice * item.quantity);
+    }, 0);
   };
 
   const getCartCount = () => {

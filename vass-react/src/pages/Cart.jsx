@@ -42,9 +42,21 @@ const Cart = () => {
                 <div className="cart-item-details">
                   <h3 className="cart-item-name">{item.name}</h3>
                   <p className="cart-item-category">{item.category}</p>
-                  <p className="cart-item-price">
-                    R$ {item.price.toFixed(2).replace('.', ',')}
-                  </p>
+                  <div className="cart-item-price">
+                    {item.discount && item.discount > 0 ? (
+                      <>
+                        <span className="original-price-cart">
+                          R$ {item.price.toFixed(2).replace('.', ',')}
+                        </span>
+                        <span className="discounted-price-cart">
+                          R$ {(item.price * (1 - item.discount / 100)).toFixed(2).replace('.', ',')}
+                        </span>
+                        <span className="discount-badge-cart">-{item.discount}%</span>
+                      </>
+                    ) : (
+                      <span>R$ {item.price.toFixed(2).replace('.', ',')}</span>
+                    )}
+                  </div>
                 </div>
                 <div className="cart-item-actions">
                   <div className="quantity-controls">
@@ -63,7 +75,9 @@ const Cart = () => {
                     </button>
                   </div>
                   <div className="cart-item-total">
-                    R$ {(item.price * item.quantity).toFixed(2).replace('.', ',')}
+                    R$ {((item.discount && item.discount > 0 
+                      ? item.price * (1 - item.discount / 100) 
+                      : item.price) * item.quantity).toFixed(2).replace('.', ',')}
                   </div>
                   <button
                     className="remove-btn"

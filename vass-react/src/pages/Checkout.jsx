@@ -132,13 +132,17 @@ const Checkout = () => {
           name: user.name,
           email: user.email
         },
-        items: cart.map(item => ({
-          productId: item.id,
-          productName: item.name,
-          name: item.name, // Manter para compatibilidade
-          price: item.price,
-          quantity: item.quantity
-        })),
+        items: cart.map(item => {
+          const discount = Number(item.discount) || 0;
+          const finalPrice = discount > 0 ? item.price * (1 - discount / 100) : item.price;
+          return {
+            productId: item.id,
+            productName: item.name,
+            name: item.name, // Manter para compatibilidade
+            price: finalPrice,
+            quantity: item.quantity
+          };
+        }),
         subtotal: getCartTotal(),
         discount: calculateDiscount(),
         coupon: appliedCoupon?.code || null,
@@ -369,17 +373,24 @@ const Checkout = () => {
             <h2>Resumo do Pedido</h2>
             
             <div className="summary-items">
-              {cart.map(item => (
-                <div key={item.id} className="summary-item">
-                  <div className="summary-item-info">
-                    <span className="summary-item-name">{item.name}</span>
-                    <span className="summary-item-qty">x{item.quantity}</span>
+              {cart.map(item => {
+                const discount = Number(item.discount) || 0;
+                const finalPrice = discount > 0 ? item.price * (1 - discount / 100) : item.price;
+                return (
+                  <div key={item.id} className="summary-item">
+                    <div className="summary-item-info">
+                      <span className="summary-item-name">{item.name}</span>
+                      <span className="summary-item-qty">x{item.quantity}</span>
+                      {discount > 0 && (
+                        <span className="summary-item-discount">-{discount}%</span>
+                      )}
+                    </div>
+                    <span className="summary-item-price">
+                      R$ {(finalPrice * item.quantity).toFixed(2).replace('.', ',')}
+                    </span>
                   </div>
-                  <span className="summary-item-price">
-                    R$ {(item.price * item.quantity).toFixed(2).replace('.', ',')}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
             <div className="summary-divider"></div>
             
