@@ -17,14 +17,14 @@ public class OrderItem {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "\"orderId\"", nullable = false)
+    @JoinColumn(name = "order_id", nullable = false)
     @JsonIgnore
     private Order order;
 
-    @Column(name = "\"productId\"", nullable = false)
+    @Column(name = "product_id", nullable = false)
     private Long productId;
 
-    @Column(name = "\"productName\"", nullable = false)
+    @Column(name = "product_name", nullable = false)
     private String productName;
 
     @Column(nullable = false)

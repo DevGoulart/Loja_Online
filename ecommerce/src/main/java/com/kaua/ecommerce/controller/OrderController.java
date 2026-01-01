@@ -8,8 +8,6 @@ import com.kaua.ecommerce.entity.Product;
 import com.kaua.ecommerce.repository.OrderRepository;
 import com.kaua.ecommerce.repository.OrderItemRepository;
 import com.kaua.ecommerce.repository.ProductRepository;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,9 +32,6 @@ public class OrderController {
 
     @Autowired
     private ProductRepository productRepository;
-    
-    @PersistenceContext
-    private EntityManager entityManager;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -283,79 +278,17 @@ public class OrderController {
                 }
             }
             
-            // Salvar o pedido PRIMEIRO sem os itens para obter o ID
-            // Remover temporariamente os itens da lista
-            List<OrderItem> tempItems = new java.util.ArrayList<>(order.getItems());
-            order.getItems().clear();
+            // Configurar a relação bidirecional entre Order e OrderItem
+            for (OrderItem item : order.getItems()) {
+                item.setOrder(order);
+            }
             
-            System.out.println("Salvando pedido SEM itens para obter ID...");
+            System.out.println("Salvando pedido com " + order.getItems().size() + " itens...");
             Order savedOrder = orderRepository.save(order);
             orderRepository.flush();
             
             System.out.println("Pedido salvo com ID: " + savedOrder.getId());
-            
-            // Agora salvar os itens explicitamente usando SQL nativo
-            // O banco pode ter colunas duplicadas (product_id e "productId"), então inserimos em ambas
-            System.out.println("=== SALVANDO ITENS EXPLICITAMENTE COM SQL NATIVO ===");
-            Long orderId = savedOrder.getId();
-            
-            for (int i = 0; i < tempItems.size(); i++) {
-                OrderItem originalItem = tempItems.get(i);
-                System.out.println("Item " + i + " original:");
-                System.out.println("  - productId: " + originalItem.getProductId());
-                System.out.println("  - productName: " + originalItem.getProductName());
-                System.out.println("  - quantity: " + originalItem.getQuantity());
-                System.out.println("  - price: " + originalItem.getPrice());
-                
-                // Verificar se productId está realmente definido
-                if (originalItem.getProductId() == null) {
-                    System.err.println("ERRO CRÍTICO: productId é NULL no item " + i + "!");
-                    throw new RuntimeException("productId não pode ser null no item " + i);
-                }
-                
-                // Usar SQL nativo que insere em AMBAS as colunas se ambas existirem
-                // Isso resolve o problema de colunas duplicadas no banco
-                try {
-                    // Tentar inserir com ambas as colunas (camelCase e snake_case)
-                    // Se uma não existir, o SQLite vai ignorar
-                    String sql = "INSERT INTO order_items (\"orderId\", price, \"productId\", \"productName\", quantity, product_id, product_name) VALUES (?, ?, ?, ?, ?, ?, ?)";
-                    int rowsAffected = entityManager.createNativeQuery(sql)
-                            .setParameter(1, orderId)
-                            .setParameter(2, originalItem.getPrice())
-                            .setParameter(3, originalItem.getProductId())  // "productId"
-                            .setParameter(4, originalItem.getProductName()) // "productName"
-                            .setParameter(5, originalItem.getQuantity())
-                            .setParameter(6, originalItem.getProductId())   // product_id (duplicado se existir)
-                            .setParameter(7, originalItem.getProductName()) // product_name (duplicado se existir)
-                            .executeUpdate();
-                    System.out.println("Item " + i + " inserido com SQL nativo. Linhas afetadas: " + rowsAffected);
-                } catch (Exception e) {
-                    System.err.println("Erro ao inserir item " + i + " com SQL nativo: " + e.getMessage());
-                    // Se falhar, tentar apenas com camelCase
-                    try {
-                        String sqlFallback = "INSERT INTO order_items (\"orderId\", price, \"productId\", \"productName\", quantity) VALUES (?, ?, ?, ?, ?)";
-                        int rowsAffected = entityManager.createNativeQuery(sqlFallback)
-                                .setParameter(1, orderId)
-                                .setParameter(2, originalItem.getPrice())
-                                .setParameter(3, originalItem.getProductId())
-                                .setParameter(4, originalItem.getProductName())
-                                .setParameter(5, originalItem.getQuantity())
-                                .executeUpdate();
-                        System.out.println("Item " + i + " inserido com SQL nativo (fallback camelCase). Linhas afetadas: " + rowsAffected);
-                    } catch (Exception e2) {
-                        System.err.println("ERRO ao inserir item " + i + " mesmo com fallback!");
-                        System.err.println("Erro original: " + e.getMessage());
-                        System.err.println("Erro fallback: " + e2.getMessage());
-                        throw new RuntimeException("Falha ao inserir item " + i + ": " + e2.getMessage(), e2);
-                    }
-                }
-            }
-            
-            entityManager.flush();
-            System.out.println("Todos os " + tempItems.size() + " itens foram salvos com sucesso usando SQL nativo");
-            
-            // Limpar o contexto de persistência para forçar o recarregamento
-            entityManager.clear();
+            System.out.println("Total de itens salvos: " + savedOrder.getItems().size());
             
             // Recarregar o pedido para garantir que os itens estejam carregados
             try {
