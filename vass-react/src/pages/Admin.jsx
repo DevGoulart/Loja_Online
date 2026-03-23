@@ -160,13 +160,24 @@ const Admin = () => {
     e.preventDefault();
     
     try {
+      const toMediaMap = (mediaList) => {
+        if (!Array.isArray(mediaList)) return {};
+
+        return mediaList.reduce((acc, item, index) => {
+          if (item) {
+            acc[String(index)] = item;
+          }
+          return acc;
+        }, {});
+      };
+
       const productData = {
         ...formData,
         price: parseFloat(formData.price),
         stock: parseInt(formData.stock),
         discount: parseFloat(formData.discount) || 0,
-        images: Array.isArray(formData.images) ? formData.images : [],
-        videos: Array.isArray(formData.videos) ? formData.videos : []
+        images: toMediaMap(formData.images),
+        videos: toMediaMap(formData.videos)
       };
       if (editingProduct) {
         await api.updateProduct(editingProduct.id, productData);
