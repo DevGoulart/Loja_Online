@@ -2,7 +2,7 @@
 
 E-commerce completo desenvolvido com React e Node.js, com sistema de autenticação, carrinho de compras, painel administrativo e múltiplas funcionalidades.
 
-## 🚀 Funcionalidades
+## Funcionalidades
 
 ### Para Clientes
 - **Catálogo de Produtos**: Navegação por categorias, produtos em destaque e busca
@@ -24,7 +24,7 @@ E-commerce completo desenvolvido com React e Node.js, com sistema de autenticaç
 - **Gerenciar Avaliações**: Aprovar ou remover avaliações de produtos
 - **Dashboard**: Visão geral de vendas e estatísticas
 
-## 🛠️ Tecnologias Utilizadas
+## Tecnologias Utilizadas
 
 ### Frontend
 - **React 19.1.1** - Biblioteca JavaScript para interfaces
@@ -47,7 +47,7 @@ E-commerce completo desenvolvido com React e Node.js, com sistema de autenticaç
 - **BCrypt** - Criptografia de senhas
 - **CORS** - Controle de acesso entre origens
 
-## 📦 Instalação e Execução
+## Instalação e Execução
 
 ### Pré-requisitos
 - Node.js (versão 18 ou superior)
@@ -98,7 +98,7 @@ O site estará disponível em: http://localhost:5173 (ou outra porta se 5173 est
 - **Frontend**: http://localhost:5173
 - **Backend API**: http://localhost:3001/api
 
-## 🔧 Comandos Úteis
+## Comandos Úteis
 
 ### Backend (Spring Boot)
 ```powershell
@@ -127,7 +127,7 @@ npm run build
 npm run preview
 ```
 
-## 📁 Estrutura do Projeto
+## Estrutura do Projeto
 
 ```
 vass-react/
@@ -183,7 +183,7 @@ vass-react/
 └── README.md
 ```
 
-## 🔐 Contas de Teste
+## Contas de Teste
 
 ### Usuário
 - **Email**: user@example.com
@@ -193,7 +193,7 @@ vass-react/
 - **Email**: admin@example.com
 - **Senha**: admin123
 
-## 🎨 Características Especiais
+## Características Especiais
 
 ### Sistema de Mídia para Produtos
 - Suporte para múltiplas imagens por produto
@@ -221,7 +221,7 @@ vass-react/
 - Feedback visual em ações do usuário
 - Modo escuro/claro com persistência
 
-## 🚀 Scripts Disponíveis
+## Scripts Disponíveis
 
 ```powershell
 npm start          # Inicia backend e frontend simultaneamente
@@ -232,7 +232,7 @@ npm run preview    # Preview do build
 npm run lint       # Lint do código
 ```
 
-## 📝 API Endpoints
+## API Endpoints
 
 ### Produtos
 - `GET /api/products` - Listar todos os produtos
@@ -262,7 +262,7 @@ npm run lint       # Lint do código
 - `PUT /api/users/update` - Atualizar perfil
 - `POST /api/users/change-password` - Alterar senha
 
-## 🔧 Configuração
+## Configuração
 
 ### Variáveis de Ambiente
 Crie um arquivo `.env` na raiz do projeto:
@@ -278,7 +278,7 @@ O servidor backend roda na porta **3001** por padrão. Para alterar, edite o arq
 const PORT = process.env.PORT || 3001;
 ```
 
-## 🐛 Solução de Problemas
+## Solução de Problemas
 
 ### Porta em uso
 Se a porta 3001 ou 5173 já estiver em uso:
@@ -300,25 +300,15 @@ rm -r node_modules package-lock.json
 npm install
 ```
 
-## 📄 Licença
+## Licença
 
 Este projeto é privado e foi desenvolvido para fins educacionais.
 
-## 👨‍💻 Autor
+## Autor
 
 **DevGoulart**
 - GitHub: [@DevGoulart](https://github.com/DevGoulart)
 
-## 🤝 Contribuindo
-
-Contribuições são bem-vindas! Sinta-se à vontade para abrir issues e pull requests.
-
-1. Fork o projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/MinhaFeature`)
-3. Commit suas mudanças (`git commit -m 'Adiciona MinhaFeature'`)
-4. Push para a branch (`git push origin feature/MinhaFeature`)
-5. Abra um Pull Request
-
 ---
 
-⭐ Desenvolvido com React e Node.js
+Desenvolvido com React e Node.js
